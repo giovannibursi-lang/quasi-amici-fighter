@@ -3,6 +3,10 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Quasi Amici">
 <title>Quasi Amici Fighter</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Bungee&family=Figtree:wght@400;600;800&display=swap" rel="stylesheet">
@@ -19,7 +23,9 @@
 }
 *{box-sizing:border-box;margin:0;padding:0}
 html,body{height:100%;background:#05090b;color:var(--ink);font-family:var(--body);overflow:hidden;
-  -webkit-user-select:none;user-select:none;-webkit-touch-callout:none;touch-action:none}
+  -webkit-user-select:none;user-select:none;-webkit-touch-callout:none;touch-action:none;-webkit-text-size-adjust:100%;overscroll-behavior:none}
+button,.card,canvas{touch-action:manipulation}
+#touch button,#touch2 button,canvas{touch-action:none}
 #stage{position:absolute;left:50%;top:50%;width:960px;height:540px;transform-origin:0 0;background:var(--wall);overflow:hidden}
 #bg{position:absolute;left:0;top:0;width:960px;height:540px;transform-origin:0 0;will-change:transform}
 #cv{position:absolute;left:0;top:0}
@@ -1161,6 +1167,10 @@ function netGuestStep(){const g=G;if(!g)return;if(g.freeze)g.freeze.t++;else if(
   step=function(){if(NET.role==='guest'&&on()){netGuestStep();return}st0();if(NET.role==='host'&&on()&&NET.conn&&G.phase!=='done'&&(++NET.n&1)===0)netSnap()};
   sfx=function(n){rec(['s',n]);return s0(n)};vo=function(k,v,s){rec(['v',k,v,s?1:0]);return v0(k,v,s)};grunt=function(c,u){rec(['g',c.id,u?1:0]);return g0(c,u)};sting=function(k,r,v,d){rec(['t',k,r,v,d]);return t0(k,r,v,d)}}
 setTimeout(()=>{const m=/[#&]r=([a-z0-9]{4,8})/.exec(location.hash);if(m)netJoin(m[1])},0);
+/* niente zoom col doppio tocco o col pizzico mentre si gioca dal browser del telefono */
+{let lt=0;document.addEventListener('touchend',e=>{const n=Date.now();if(n-lt<380&&e.cancelable){e.preventDefault();const b=e.target&&e.target.closest&&e.target.closest('button,.card,label,a');if(b&&!b.closest('#touch,#touch2'))b.click()}lt=n},{passive:false});
+  for(const ev of['gesturestart','gesturechange','gestureend','dblclick'])document.addEventListener(ev,e=>e.preventDefault(),{passive:false});
+  document.addEventListener('touchmove',e=>{if(e.touches&&e.touches.length>1&&e.cancelable)e.preventDefault()},{passive:false})}
 function neutralActions(f){
   if(f.buf.q&&f.energy>=30&&f.techCd<=0){f.buf.q=0;f.energy-=30;f.techCd=170;if(!voice(f.ch,'tq'+f.form,techName(f),false))grunt(f.ch,true);f.state='tech';f.t=0;f.sp={hit:false,land:0};f.chain=0;floatText(f.x,f.y-190,techName(f)+(f.form?' '+'★'.repeat(f.form):''),TCOL[f.form],15+f.form*2);return true}
   if(f.buf.x){f.buf.x=0;f.state='taunt';f.t=0;f.vx=0;f.energy=Math.min(100,f.energy+15);{const q=VB[f.ch.id]?f.ch.lines[0]:quip(f,'taunt');say(f,q,1);voice(f.ch,'taunt',q,true)}sfx('prrr');return true}
