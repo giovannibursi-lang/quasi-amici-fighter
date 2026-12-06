@@ -424,7 +424,7 @@ const ROSTER=[
   win:'La casa vince sempre. E la casa sono io.'},
  {id:'forla',name:'Forla',tag:'Medico. Sbadato. Dove ho messo lo stetoscopio?',emoji:'🩺',color:'#5ad1c8',
   stats:{vit:4,spd:3,pow:2,def:2},forms:['Tirocinante','Dottoressa di Turno','Primario per Sbaglio'],
-  special:{type:'heal',name:'Ricetta Sbagliata',glyph:'💉',desc:'Si cura da sola. Ogni tanto sbaglia cartella e cura l\'avversario.'},
+  special:{type:'heal',name:'Ricetta Sbagliata',glyph:'💉',desc:'Si cura da sola: la prima volta tanto, poi sempre meno nello stesso round. Ogni tanto sbaglia cartella e cura l\'avversario.'},
   win:'Prognosi: due settimane di riposo. Credo. Aspetta che ricontrollo.'},
  {id:'freb',name:'Fre',tag:'Un silos. Molto alto. Da lassù vi vede tutti.',emoji:'🗼',color:'#9db4c0',
   stats:{vit:5,spd:1,pow:4,def:3},forms:['Silos Vuoto','Silos Pieno','Grattacielo'],
@@ -827,7 +827,7 @@ function startMatch(cfg){if(BIGH){cfg.big=1;BIGH=0}BIGM=cfg.big?1:0;
   $('#touch').style.display=(isTouch&&!G.twoP&&cfg.lvl1==null)?'block':'none';$('#touch2').style.display=(isTouch&&G.twoP)?'block':'none';
 }
 function resetRound(){const g=G;g.item=null;g.itT=300;g.hz=null;g.hzT=780;g.clash=null;g.phase='intro';g.pt=0;g.timer=ROUND_TIME;g.projs=[];g.bubs=[];g.assists=[];g.rw=-1;
-  g.f.forEach((f,i)=>{f.x=i?660:300;f.y=GY;f.vx=f.vy=0;f.facing=i?-1:1;f.hp=f.hpLag=f.maxHp;f.sh=0;f.guard=100;f.state='idle';f.t=0;f.combo=0;f.comboShow=0;
+  g.f.forEach((f,i)=>{f.x=i?660:300;f.y=GY;f.vx=f.vy=0;f.facing=i?-1:1;f.hp=f.hpLag=f.maxHp;f.sh=0;f.hln=0;f.guard=100;f.state='idle';f.t=0;f.combo=0;f.comboShow=0;
     f.invuln=0;f.spCd=0;f.cmb='';f.dotN=0;f.regN=0;f.chain=0;f.bstun=0;f.buf={p:0,k:0,s:0,e:0,u:0,x:0,q:0,h:0};f.assistCd=240;f.buffT=0;f.counter=false;f.low=false;f.techCd=0;f.stale=0;f.slowT=0;if(f.ch.perk==='vip')f.energy=Math.max(f.energy,60);if(f.ai){f.ai.queue=[];f.ai.hold=0;f.ai.t=20}})}
 function announce(text,sub,dur){G.ann={text,sub:sub||'',t:0,dur:dur||70};if(ANNV[text])vo('ann_'+ANNV[text],1,true)}
 
@@ -1125,7 +1125,7 @@ function stepSpecial(f,o,gr){const ty=spType(f),t=f.t,fm=f.form,mul=SPMUL[fm],s=
     /* cura: F1 toglie anche rallentamenti e bruciature, F2 con onda che allontana, F3 sospesa con cura che continua */
     case'heal':f.vx*=.8;
       if(t===10){if(Math.random()<.15-.05*fm){hpHeal(o,7);floatText(o.x,o.y-190,'+7','#7dffb0',18);floatText(f.x,f.y-205,'OPS, CARTELLA SBAGLIATA','#ff4d5e',15);burst(o.x,o.y-100,'#7dffb0',10,4)}
-        else{const h=f.maxHp*(.15+.03*Math.min(fm,2));hpHeal(f,h);floatText(f.x,f.y-190,'+'+Math.round(h),'#7dffb0',20);burst(f.x,f.y-100,'#7dffb0',16,5);burstG(f.x,f.y-100,fm?[gl]:f.ch.fx.g,8,6,22);
+        else{const h=f.maxHp*(.15+.03*Math.min(fm,2))*Math.pow(.55,f.hln||0);f.hln=(f.hln||0)+1;hpHeal(f,h);floatText(f.x,f.y-190,'+'+Math.round(h),'#7dffb0',20);burst(f.x,f.y-100,'#7dffb0',16,5);burstG(f.x,f.y-100,fm?[gl]:f.ch.fx.g,8,6,22);
           if(fm>=1){f.slowT=0;f.dotN=0;ringAt(f.x,f.y-90,'#7dffb0',90+fm*20)}
           if(fm>=2&&Math.abs(o.x-f.x)<160&&Math.abs(o.y-f.y)<140&&o.state!=='block'){o.vx=(o.x>=f.x?1:-1)*12;floatText(o.x,o.y-200,'STIA INDIETRO','#7dffb0',14)}
           if(fm>=3){f.regN=5;pillar(f.x,'#7dffb0',80);gFount(f.x,gl,8,26,60)}}sfx('heal')}
