@@ -286,6 +286,11 @@ kbd{font:600 12px var(--body);background:#22343c;border-radius:5px;padding:1px 6
 .hcols{display:flex;gap:14px;width:860px;max-width:96%;margin:0 auto;text-align:left}.hcol{flex:1;background:var(--panel);border:2px solid transparent;border-radius:12px;padding:10px 12px}.hcol.my{border-color:#ffc83d}.hcol h4{margin:0 0 6px;font:14px var(--display);color:#ffc83d}
 .hst{display:flex;gap:8px;align-items:flex-start;margin:6px 0;font-size:13px;line-height:1.3}.hst>b{flex:none;width:22px;height:22px;border-radius:50%;background:#25d366;color:#04210f;display:grid;place-items:center;font:12px var(--display)}.hst u{text-decoration:none;color:#53bdeb;word-break:break-all}
 .hsteps{display:flex;gap:8px;width:860px;max-width:96%;margin:0 auto 6px}.hsteps span{flex:1;display:flex;gap:7px;align-items:center;background:rgba(17,31,38,.85);border-radius:10px;padding:5px 9px;font-size:11.5px;line-height:1.25;text-align:left}.hsteps b{flex:none;width:20px;height:20px;border-radius:50%;background:#ffc83d;color:#2a1a0c;display:grid;place-items:center;font:11px var(--display)}
+
+html.iosfix{height:calc(100% + env(safe-area-inset-top))}body{position:relative}
+#amb{position:absolute;left:0;top:0;width:100%;height:100%}
+#stage{background:transparent}#stage:not(.wide){background:var(--wall)}
+#stage.wide #s-menu{padding-left:56px;padding-right:56px}
 </style>
 </head>
 <body>
@@ -3021,10 +3026,17 @@ function juice3(){const g=G;if(!g||g.paused||g.phase==='done'||!g.f)return;if(NE
 /* fasce ai lati sugli schermi lunghi (iPhone): invece del nero, i colori della scena sfumati */
 const AMB=document.createElement('canvas');AMB.id='amb';AMB.width=48;AMB.height=27;document.body.insertBefore(AMB,document.body.firstChild);const AMX=AMB.getContext('2d');let ambN=0;
 function ambDraw(){if(++ambN%8)return;try{const g3=typeof glCv!=='undefined'&&glCv&&glCv.style.display!=='none'&&G?glCv:stCv;AMX.drawImage(g3,0,0,48,27)}catch(e){}}
-function fit(){const st=$('#stage'),vw=innerWidth,vh=innerHeight;
-  if(isTouch&&vh>vw*1.15){const s=Math.min(vh/W,vw/H);st.style.transform='translate('+(H*s/2)+'px,'+(-W*s/2)+'px) rotate(90deg) scale('+s+')'}
-  else{const s=Math.min(vw/W,vh/H);st.style.transform='translate('+(-W*s/2)+'px,'+(-H*s/2)+'px) scale('+s+')'}}
-addEventListener('resize',fit);fit();
+function safeIn(){let p=safeIn.p;if(!p){p=safeIn.p=document.createElement('div');p.style.cssText='position:fixed;left:0;top:0;width:0;height:0;visibility:hidden;pointer-events:none;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)';document.body.appendChild(p)}
+  const c=getComputedStyle(p),n=k=>parseFloat(c[k])||0;return[n('paddingTop'),n('paddingRight'),n('paddingBottom'),n('paddingLeft')]}
+function fit(){const st=$('#stage'),B=document.body,D=document.documentElement;
+  /* app installata su iPhone tenuto dritto: Safari conta la pagina più corta della barra in alto, e sotto resta una fascia vuota */
+  {const pr=innerHeight>innerWidth,sh=pr?Math.max(screen.width,screen.height):Math.min(screen.width,screen.height),gap=sh-innerHeight;D.classList.toggle('iosfix',!!navigator.standalone&&pr&&gap>20&&gap<90)}
+  const vw=B.offsetWidth||innerWidth,vh=B.offsetHeight||innerHeight,[it,ir,ib,il]=safeIn(),aw=Math.max(60,vw-il-ir),ah=Math.max(60,vh-it-ib),rot=isTouch&&vh>vw*1.15;
+  const L=rot?ah:aw,S=rot?aw:ah,s=Math.min(L/W,S/H),SW=Math.round(Math.min(Math.max(W,L/s),1320));
+  st.style.width=SW+'px';st.style.left=(il+aw/2)+'px';st.style.top=(it+ah/2)+'px';
+  st.style.transform=rot?'translate('+(H*s/2)+'px,'+(-SW*s/2)+'px) rotate(90deg) scale('+s+')':'translate('+(-SW*s/2)+'px,'+(-H*s/2)+'px) scale('+s+')';
+  const off=(SW-W)/2;for(const id of['bg','cv','gl']){const e=document.getElementById(id);if(e)e.style.left=off+'px'}st.classList.toggle('wide',SW>W+8)}
+addEventListener('resize',fit);addEventListener('orientationchange',()=>setTimeout(fit,250));if(window.visualViewport)visualViewport.addEventListener('resize',fit);fit();setTimeout(fit,400);
 if(document.fonts&&document.fonts.load){document.fonts.load('20px Bungee');document.fonts.load('600 14px Figtree');document.fonts.load('900 13px Cinzel')}
 window.__qaf={get G(){return G},step,startMatch,ROSTER};
 menu();requestAnimationFrame(loop);
