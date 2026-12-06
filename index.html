@@ -447,7 +447,7 @@ const ROSTER=[
   special:{type:'projectile',name:'Tiro a Giro',glyph:'⚽',desc:'Pallonata tesa da fuori area. In forma finale parte anche la ribattuta.'},
   win:'Partita chiusa. Tre punti e tutti a casa.'},
  {id:'meinz',name:'Ermeinz',tag:'Usa la carta da parati. Non chiedere perché.',emoji:'🧻',color:'#e0a370',
-  stats:{vit:3,spd:3,pow:4,def:3},forms:['Rotolo Singolo','Parete Attrezzata','Tappezziere Supremo'],
+  stats:{vit:4,spd:3,pow:5,def:4},forms:['Rotolo Singolo','Parete Attrezzata','Tappezziere Supremo'],
   special:{type:'dash',name:'Tappezzata',glyph:'🧻',desc:'Srotola la carta da parati di corsa e ti incolla al muro con colpi multipli.'},
   win:'Ti ho tappezzato. Motivo floreale, ti sta bene.'},
  {id:'meglio',name:'Momme',tag:'Fa tavoli, sboccia bocce, veste solo roba firmata.',emoji:'🍾',color:'#ffd166',
@@ -455,7 +455,7 @@ const ROSTER=[
   special:{type:'projectile',name:'Sbocciata',glyph:'🍾',desc:'Stappa e spara il tappo. In forma finale apre la seconda boccia.'},
   win:'Un\'altra boccia al tavolo. Paga lui.'},
  {id:'mitch',name:'Mich',tag:'Dentista. «Non sentirai niente». Bugia.',emoji:'🦷',color:'#7fdbff',
-  stats:{vit:3,spd:4,pow:4,def:3},forms:['Igienista','Dentista','Trapano Divino'],
+  stats:{vit:4,spd:4,pow:5,def:4},forms:['Igienista','Dentista','Trapano Divino'],
   special:{type:'dash',name:'Trapano',glyph:'🦷',desc:'Scatto col trapano acceso: colpi multipli in fila, uno in più per ogni forma.'},
   win:'Sciacqua pure. Ci vediamo tra sei mesi.'},
  {id:'perez',name:'Prez',tag:'La forza della musica, le gambe dello scalatore.',emoji:'🎸',color:'#ff6b35',
@@ -523,7 +523,7 @@ const TECH={ale:['counter','Non Ho Contanti'],alli:['sweep','Orlo ai Pantaloni']
  freb:['uppercut','Ascensore'],loris:['sweep','Scivolata nell\'Olio'],diego:['sweep','Scivolata da Rosso'],meinz:['throw','Strappo'],meglio:['buff','Giro di Shot'],mitch:['uppercut','Otturazione'],
  perez:['uppercut','Arrampicata'],compa:['counter','Previsto'],palle:['counter','Riflessi Felini'],stefi:['throw','Ajò e Via'],mrw:['uppercut','Mic Drop'],opus:['buff','Spritz al Volo'],juan:['sweep','Carrellata Bassa']};
 const PERKS={alli:['stitch','Ago e filo: ogni suo colpo ti rallenta per un paio di secondi.'],cava:['allin','Tutto sul rosso: sotto il 30% di vita picchia molto più forte.'],forla:['firstaid','Pronto soccorso: recupera vita lentamente, da sola.'],
- loris:['fried','Olio bollente: fa male anche quando pari.'],meinz:['glue','Colla: contro il muro i suoi colpi fanno più danno.'],meglio:['vip','Tavolo prenotato: inizia ogni round con la speciale già carica.'],
+ loris:['fried','Olio bollente: fa male anche quando pari.'],meinz:['glue','Colla: i suoi colpi fanno più male, e contro il muro molto di più.'],meglio:['vip','Tavolo prenotato: inizia ogni round con la speciale già carica.'],
  mitch:['drill','Trapano: ti sbriciola la guardia molto più in fretta.'],stefi:['rock','Scoglio: lo sposti a fatica e resta stordito meno a lungo.']};
 const BW={opus:.88,juan:1.06,freb:.9,stefi:1.16,mrw:1.12,compa:.9,alli:.84,forla:.87,gio:.9,meglio:1.05,perez:.95,diego:1.05,loris:1.1,meinz:1.08,palle:.92,ale:.96,mitch:1.02,cava:1,rommy:1.04};
 const STYLE={opus:'suit',diego:'stripes',loris:'stripes',forla:'coat',mitch:'coat',mrw:'suit',meglio:'suit',cava:'suit'};
@@ -1869,7 +1869,7 @@ function applyHit(att,def,base,stun,kb,o){o=o||{};
   const wall=(dir>0&&def.x>=W-46)||(dir<0&&def.x<=46);
   if(!o.ult&&def.ch.perk==='slip'&&def.state!=='block'&&def.state!=='hit'&&Math.random()<.09){def.invuln=14;floatText(def.x,def.y-190,'FUORI FUOCO!','#53bdeb',18);sfx('jump');return{res:'miss',dmg:0}}
   if(!o.ult&&def.ch.perk==='luck'&&def.state!=='block'&&def.state!=='hit'&&Math.random()<.05+.04*def.form){def.invuln=14;floatText(def.x,def.y-190,'CHE CULO!','#2ecc71',18);sfx('jump');return{res:'miss',dmg:0}}
-  if(att.ch.perk==='drunk')dmg*=1+.08*att.form;if(att.ch.perk==='glue'&&wall)dmg*=1.25;if(att.ch.perk==='allin'&&att.hp<att.maxHp*.3)dmg*=1.3;
+  if(att.ch.perk==='drunk')dmg*=1+.08*att.form;if(att.ch.perk==='glue')dmg*=wall?1.45:1.12;if(att.ch.perk==='allin'&&att.hp<att.maxHp*.3)dmg*=1.3;
   let crit=false;if(att.ch.perk==='luck'&&Math.random()<.09+.05*att.form){crit=true;dmg*=1.7}
   if(o.ult)dmg=def.maxHp*o.ult;
   if(att.wpn&&!o.ult)dmg*=1+.08*att.wpn;if(att.ultra&&!o.ult)dmg*=att.ultra===2?1.1:1.2;if(def.arm)dmg*=1-.09*def.arm;if(def.ultra)dmg*=def.ultra===2?.92:.85;
