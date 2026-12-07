@@ -597,6 +597,13 @@ kbd{box-shadow:inset 0 1px 0 rgba(255,255,255,.16),0 2px 0 #090f12}
 .pulse{animation:tatB .6s ease-in-out infinite alternate}
 
 #s-pause.mvon{align-items:flex-start;justify-content:center;overflow:auto}
+/* v38: stato e pulsanti in colonna di lato, niente fascia in basso */
+#s-city.mapv.fm>.cside{position:absolute;right:max(14px,env(safe-area-inset-right));bottom:max(12px,env(safe-area-inset-bottom));z-index:4;display:flex;flex-direction:column;align-items:flex-end;gap:7px;max-width:240px}
+#s-city.mapv.fm>.cside>.cst{margin:0!important;padding:5px 12px;width:auto;max-width:240px;background:rgba(14,8,3,.66);border-radius:10px;font:600 12.5px/1.3 Figtree,system-ui,sans-serif;color:#fff4d6;text-align:right;text-shadow:none;pointer-events:none}
+#s-city.mapv.fm>.cside>.acts{display:flex;flex-direction:column;align-items:stretch;gap:7px;margin:0;padding:0;background:none;width:auto}
+#s-city.mapv.fm>.cside>.acts button{white-space:normal;max-width:240px;line-height:1.15;box-shadow:0 6px 16px rgba(0,0,0,.55)}
+#s-city.mapv.fm>.cside>.acts .alt{align-self:flex-end;min-width:90px}
+#s-city .mzb{top:40%}
 </style>
 </head>
 <body>
@@ -5154,6 +5161,14 @@ $('#s-pause').addEventListener('click',e=>{const b=e.target.closest('[data-a="mv
   if(b.dataset.a==='mv'){const me=NET.role==='guest'?1:(G.cfg&&G.cfg.lvl1!=null&&G.cfg.lvl2==null?1:0);$('#s-pause').innerHTML=mvHtml(G.f[me]);$('#s-pause').classList.add('mvon')}else{$('#s-pause').classList.remove('mvon');G.paused=false;togglePause()}},true);
 /* il palco non deve mai scorrere di lato (succedeva aprendo la lista mosse) */
 {const st=$('#stage');st.addEventListener('scroll',()=>{if(st.scrollLeft||st.scrollTop){st.scrollLeft=0;st.scrollTop=0}})}
+
+/* =====================================================================
+   v38 — CITTÀ: niente barra in basso (solo 2D)
+   Il testo di stato e i pulsanti (VIA AL TURNO, Esci…) stanno in una colonna in basso a destra, sopra la cartina,
+   così la mappa occupa anche la parte bassa dello schermo.
+   ===================================================================== */
+{const cf=cmapFit;cmapFit=function(){const r=cf.apply(this,arguments);try{const el=$('#s-city');if(!el||!el.classList.contains('fm'))return r;const c=el.querySelector(':scope>.cst'),a=el.querySelector(':scope>.acts');if(!c&&!a)return r;
+  let s=el.querySelector(':scope>.cside');if(!s){s=document.createElement('div');s.className='cside';el.appendChild(s)}if(c&&c.parentNode!==s)s.appendChild(c);if(a&&a.parentNode!==s)s.appendChild(a)}catch(e){}return r}}
 
 menu();requestAnimationFrame(loop);
 </script>
