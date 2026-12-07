@@ -5171,11 +5171,15 @@ $('#s-pause').addEventListener('click',e=>{const b=e.target.closest('[data-a="mv
   let s=el.querySelector(':scope>.cside');if(!s){s=document.createElement('div');s.className='cside';el.appendChild(s)}if(c&&c.parentNode!==s)s.appendChild(c);if(a&&a.parentNode!==s)s.appendChild(a)}catch(e){}return r}}
 
 /* =====================================================================
-   v39 — CITTÀ: si parte più vicini (solo 2D)
-   All'apertura la cartina è già ingrandita sulla città (1,45×), centrata sulla piazza; con − o ⤢ si torna alla vista intera.
+   v39 — CITTÀ: si parte inquadrando tutto il villaggio (solo 2D)
+   All'apertura lo zoom è calcolato per far stare tutta la città murata (arena in alto, porta in basso) sotto al titolo,
+   centrata; con − o ⤢ si torna alla vista intera.
    ===================================================================== */
-const MZ0=1.45,MZC=[640/1344,300/760];
-{const cf=cmapFit;cmapFit=function(){const first=!MZ.c;const r=cf.apply(this,arguments);try{if(first&&MZ.c&&MZ.bw){MZ.z=MZ0;MZ.x=MZ.W/2-MZC[0]*MZ.bw*MZ0;MZ.y=MZ.H/2+14-MZC[1]*MZ.bh*MZ0;mzClamp();mzPaint()}}catch(e){}return r}}
+const MZB=[290/1344,82/760,1012/1344,560/760];
+function mzTown(){const W=MZ.W,H=MZ.H,top=58,bot=10,bw=MZ.bw,bh=MZ.bh,tw=(MZB[2]-MZB[0])*bw,th=(MZB[3]-MZB[1])*bh,
+  z=Math.max(1,Math.min(1.7,W*.94/tw,(H-top-bot)/th)),cx=(MZB[0]+MZB[2])/2*bw*z,cy=(MZB[1]+MZB[3])/2*bh*z;
+  MZ.z=z;MZ.x=W/2-cx;MZ.y=top+(H-top-bot)/2-cy;mzClamp();mzPaint()}
+{const cf=cmapFit;cmapFit=function(){const first=!MZ.c;const r=cf.apply(this,arguments);try{if(first&&MZ.c&&MZ.bw)mzTown()}catch(e){}return r}}
 
 menu();requestAnimationFrame(loop);
 </script>
