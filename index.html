@@ -3438,7 +3438,7 @@ function envInn(){const P=[];try{if(!LOB.arc&&LOB.st&&LOB.st.players)for(const p
   for(const o of LOB.innP||[]){const c=RALL().find(x=>x.id===o.id);if(c)P.push({c,n:c.name,s:'«'+o.q+'»'})}
   return'<div class="envp"><h4>Chi c\'è in locanda</h4><div class="innl">'+P.map(p=>'<div class="innp">'+lobFace(p.c)+'<div><b>'+esc(p.n)+'</b><small>'+esc(p.s)+'</small></div></div>').join('')+'</div><div class="acts" style="margin-top:12px;justify-content:flex-start"><button class="go" data-inn="toast">🍻 BRINDISI</button><button class="alt" data-inn="juke">🎸 JUKE-BOX</button></div></div>'}
 function envArena(T,me,names){const fine=T.phase==='fine';return'<div class="envp"><h4>'+(me.si<0?'Sei tra il pubblico':'Il tuo cammino nel torneo')+'</h4><p class="score" style="margin:0 0 10px;text-align:left;font-size:15px">'+esc(me.txt)+'</p>'+
-  (fine?'':LOB.hub&&(tourMan()||T.phase!=='pausa')?(T.phase==='pausa'?'<div class="acts" style="justify-content:flex-start"><button class="go" data-p="open">VIA AL TURNO: '+names[T.r].toUpperCase()+'</button></div>':'<p class="score" style="margin:0;text-align:left">Il turno è in corso: quando tocca a te vieni chiamato in campo.</p>'):'<p class="score" style="margin:0;text-align:left">'+(T.phase==='pausa'?(tourMan()?'Si aspetta il via di chi ha creato la stanza.':'I combattimenti partono da soli: ogni turno si hanno 3 minuti in città, guarda il conto alla rovescia in alto.'):'Il turno è in corso: quando tocca a te vieni chiamato in campo.')+'</p>')+'</div>'}
+  (fine?'':LOB.hub&&(tourMan()||T.phase!=='pausa')?(T.phase==='pausa'?'<div class="acts" style="justify-content:flex-start"><button class="go" data-p="open">VIA AL TURNO: '+names[T.r].toUpperCase()+'</button></div>':'<p class="score" style="margin:0;text-align:left">Il turno è in corso: quando tocca a te vieni chiamato in campo.</p>'):'<p class="score" style="margin:0;text-align:left">'+(T.phase==='pausa'?(tourMan()?'Si aspetta il via di chi ha creato la stanza.':'I combattimenti partono da soli: ogni turno si hanno 3 minuti in città, guarda il conto alla rovescia in alto.'):'Il turno è in corso: quando tocca a te vieni chiamato in campo.')+'</p>')+(fine?'':rdyHtml(T,0))+'</div>'}
 /* la Locanda sulla mappa */
 CPL.inn={x:530,y:330,w:124,h:92,tx:530,ty:354};
 function innPaint(c){const x=c.getContext('2d'),INK='#3a2817',cx=530;x.save();x.setTransform(2,0,0,2,0,0);x.lineJoin=x.lineCap='round';
@@ -3472,7 +3472,7 @@ function envSet(el,ek){if(ek!==LOB.envK){LOB.envK=ek;LOB.envIn=null;if(ek){if(ek
 function envIsScene(k){return!!k&&envImg(k)&&(k==='arena'||k==='inn'||LOB.envIn!==k)}
 function scnBox(k,body,acts){const N=NPC[k];return'<div class="scsp"></div><div class="scnd"><div class="scnn"><b>'+esc(N.n)+'</b>'+(N.r?' · '+esc(N.r):'')+'</div><p class="scnq">«'+esc(npcLine(k))+'»</p>'+(N.x?'<p class="scnx">'+esc(N.x)+'</p>':'')+(body||'')+(acts?'<div class="acts">'+acts+'</div>':'')+'</div>'}
 function envSceneHtml(k,eyebrow,T,me,names){const tit={tab:'IL TABELLONE',trib:'LA TRIBUNA',bet:'CENTRO SCOMMESSE',arena:'L\'ARENA',inn:'LA LOCANDA'}[k];let body='',acts='';
-  if(k==='arena'){const fine=T.phase==='fine';body='<p class="scnb">'+esc(me.txt)+'</p>';acts=fine?'':LOB.hub&&tourMan()&&T.phase==='pausa'?'<button class="go" data-p="open">VIA AL TURNO: '+names[T.r].toUpperCase()+'</button>':'';if(!acts&&!fine)body+='<p class="scnx">'+(T.phase==='pausa'?(tourMan()?'Si aspetta il via di chi ha creato la stanza.':'I combattimenti partono da soli: ogni turno si hanno 3 minuti in città, guarda il conto alla rovescia in alto.'):'Il turno è in corso: quando tocca a te vieni chiamato in campo.')+'</p>'}
+  if(k==='arena'){const fine=T.phase==='fine';body='<p class="scnb">'+esc(me.txt)+'</p>';acts=fine?'':LOB.hub&&tourMan()&&T.phase==='pausa'?'<button class="go" data-p="open">VIA AL TURNO: '+names[T.r].toUpperCase()+'</button>':'';if(!acts&&!fine)body+='<p class="scnx">'+(T.phase==='pausa'?(tourMan()?'Si aspetta il via di chi ha creato la stanza.':'I combattimenti partono da soli: ogni turno si hanno 3 minuti in città, guarda il conto alla rovescia in alto.'):'Il turno è in corso: quando tocca a te vieni chiamato in campo.')+'</p>';if(!fine)body+=rdyHtml(T,1)}
   else if(k==='inn'){const P=[];try{if(!LOB.arc&&LOB.st&&LOB.st.players)for(const p of LOB.st.players){if(!p.ch)continue;P.push({c:lobR(p.ch),n:lobName(p)+(p.id===LOB.me?' (tu)':''),s:p.busy?'sta combattendo':'è in città'})}else if(arcade)P.push({c:arcade.ch,n:arcade.ch.name+' (tu)',s:'tra un incontro e l\'altro'})}catch(e){}
     for(const o of LOB.innP||[]){const c=RALL().find(x=>x.id===o.id);if(c)P.push({c,n:c.name,s:'«'+o.q+'»'})}
     body='<div class="innl">'+P.map(p=>'<div class="innp">'+lobFace(p.c)+'<div><b>'+esc(p.n)+'</b><small>'+esc(p.s)+'</small></div></div>').join('')+'</div>';acts='<button class="go" data-inn="toast">🍻 BRINDISI</button><button class="alt" data-inn="juke">🎸 JUKE-BOX</button>'}
@@ -3718,11 +3718,29 @@ function owlFly(){let b=document.getElementById('owlB');if(b)b.remove();b=docume
 setInterval(()=>{let c=document.getElementById('tmrB');const T=LOB.on&&!tourMan()&&LOB.st&&LOB.st.tour,on=!!(T&&T.phase==='pausa'&&T.pt&&!G&&!LOB.m);
   if(!on){if(c)c.style.display='none';return}if(!c){c=document.createElement('div');c.id='tmrB';document.getElementById('stage').appendChild(c)}
   const rem=Math.max(0,T.pt+TPAUSE()-hubNow()),s=Math.ceil(rem/1000),nm=['Primo turno','Secondo turno','Terzo turno','Quarto turno'][T.r]||'Prossimo turno';
-  c.style.display='block';c.classList.toggle('hot',rem<=TOWL());c.innerHTML='⚔ '+(s>0?nm.toLowerCase().replace(/^./,x=>x.toUpperCase())+' tra <b>'+Math.floor(s/60)+':'+String(s%60).padStart(2,'0')+'</b>':'<b>Si combatte!</b>');
+  c.style.display='block';c.classList.toggle('hot',rem<=TOWL());const rc=rdyCount(T);c.innerHTML='⚔ '+(s>0?nm.toLowerCase().replace(/^./,x=>x.toUpperCase())+' tra <b>'+Math.floor(s/60)+':'+String(s%60).padStart(2,'0')+'</b>'+(rc.r?' · pronti '+rc.r+'/'+rc.n:''):'<b>Si combatte!</b>');
   const k=T.r+'-'+T.pt;if(rem<=TOWL()&&rem>4000&&LOB.owlK!==k){LOB.owlK=k;owlFly()}},250);
 {const ht0=hubTick;hubTick=function(){const T=LOB.on&&LOB.hub&&LOB.st&&LOB.st.tour;
    if(T&&!tourMan()){if(T.phase==='pausa'){if(!T.pt){T.pt=Date.now();hubCast()}else if(Date.now()-T.pt>=TPAUSE()){T.pt=0;tourOpen();return}}else if(T.pt)T.pt=0}return ht0.apply(this,arguments)};
  const lo2=lobOn;lobOn=function(m){if(m&&m.t==='hb'&&m.n)LOB.off=m.n-Date.now();return lo2.apply(this,arguments)}}
+
+/* =====================================================================
+   v25c — «SONO PRONTO» ALL'ARENA. Nella pausa tra i turni (stanze online) chi va all'Arena può dire di essere pronto:
+   quando sono pronti tutti quelli collegati che devono combattere in questo turno (se non ne resta nessuno: tutti i collegati),
+   il turno parte subito senza aspettare la fine dei 3 minuti. Le spunte stanno in T.rdy e si azzerano a ogni turno.
+   ===================================================================== */
+function rdyNeed(T){const st=LOB.st;if(!st||!T||!T.rounds[T.r])return[];const al=new Set();for(const m of T.rounds[T.r])for(const s of[m.a,m.b]){const p=T.slots[s]&&T.slots[s].pid;if(p)al.add(p)}
+  const n=st.players.filter(p=>al.has(p.id));return n.length?n:st.players.slice()}
+function rdyCount(T){const n=rdyNeed(T),R=T.rdy||{};return{n:n.length,r:n.filter(p=>R[p.id]).length,me:!!R[LOB.me],need:n.some(p=>p.id===LOB.me)}}
+function rdyCheck(){const T=LOB.st&&LOB.st.tour;if(!LOB.hub||!T||T.phase!=='pausa'||tourMan())return false;const c=rdyCount(T);if(c.n&&c.r>=c.n){T.pt=0;LOB.note='Tutti pronti: si parte!';tourOpen();return true}return false}
+function rdyHtml(T,scene){if(!T||T.phase!=='pausa'||tourMan())return'';const c=rdyCount(T);
+  return(scene?'<p class="scnx">':'<p class="score" style="margin:8px 0 0;text-align:left">')+'✋ Pronti <b>'+c.r+' su '+c.n+'</b>: quando lo sono tutti il turno parte subito, senza aspettare il conto alla rovescia.</p>'+
+    '<div class="acts" style="justify-content:flex-start;margin-top:8px"><button class="'+(c.me?'alt':'go')+' rdyb" data-rdy="'+(c.me?0:1)+'">'+(c.me?'✔ SEI PRONTO · ANNULLA':'✋ SONO PRONTO')+'</button></div>'}
+{const h2=hubOn;hubOn=function(m,pid,c){if(m&&m.t==='rdy'){const T=LOB.st&&LOB.st.tour;if(!T||T.phase!=='pausa'||!lobP(pid))return;T.rdy=T.rdy||{};if(m.v)T.rdy[pid]=1;else delete T.rdy[pid];if(!rdyCheck())hubCast();return}return h2.apply(this,arguments)};
+ const to1=tourOpen;tourOpen=function(){const T=LOB.st&&LOB.st.tour;if(T&&T.phase==='pausa')T.rdy={};return to1.apply(this,arguments)};
+ const ht1=hubTick;hubTick=function(){if(rdyCheck())return;return ht1.apply(this,arguments)};
+ document.getElementById('s-city').addEventListener('click',e=>{const b=e.target.closest('[data-rdy]');if(!b)return;e.stopPropagation();sfx(b.dataset.rdy==='1'?'go':'ui');
+   const T=LOB.st&&LOB.st.tour;if(T){T.rdy=T.rdy||{};if(b.dataset.rdy==='1')T.rdy[LOB.me]=1;else delete T.rdy[LOB.me];try{cityDraw()}catch(_){}}lobAct({t:'rdy',v:b.dataset.rdy==='1'?1:0})},true)}
 
 menu();requestAnimationFrame(loop);
 </script>
