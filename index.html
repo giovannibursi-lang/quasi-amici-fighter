@@ -380,6 +380,20 @@ body{position:relative}
 #crB .acts{opacity:0}#crB.card .acts{opacity:1;transition:opacity .4s 1.9s}
 #crB .cff{position:absolute;inset:0;overflow:hidden;pointer-events:none}#crB .cff i{position:absolute;top:-20px;height:12px;border-radius:2px;opacity:.9;animation:crCf linear infinite}
 @keyframes crFl{0%{opacity:.95}100%{opacity:0}}@keyframes crDrop{0%{transform:translate(-50%,-340px) rotate(-8deg)}100%{transform:translate(-50%,0) rotate(0)}}@keyframes crCf{0%{transform:translateY(-20px) rotate(0)}100%{transform:translateY(620px) rotate(700deg)}}
+/* v25: stanza che passa di mano */
+#migB{position:absolute;left:50%;top:calc(8px + var(--st,0px));transform:translateX(-50%);z-index:46;display:none;max-width:86%;padding:7px 14px;border-radius:999px;background:rgba(10,16,20,.92);border:2px solid #53bdeb;color:#d8f1ff;font:700 13px Figtree,system-ui,sans-serif;text-align:center;box-shadow:0 6px 18px rgba(0,0,0,.5);pointer-events:none;animation:migP 1.2s ease-in-out infinite}
+@keyframes migP{50%{border-color:#ffc83d}}
+#s-menu .rjb{border:2px solid #ffc83d;box-shadow:0 0 0 3px rgba(255,200,61,.25)}#s-menu .rjb strong{color:#ffc83d}
+/* v25b: conto alla rovescia e gufetto */
+#tmrB{position:absolute;left:50%;top:calc(6px + var(--st,0px));transform:translateX(-50%);z-index:44;display:none;padding:5px 14px;border-radius:999px;background:rgba(10,16,20,.9);border:2px solid #ffc83d;color:#ffe9a8;font:700 14px Figtree,system-ui,sans-serif;white-space:nowrap;pointer-events:none;box-shadow:0 4px 14px rgba(0,0,0,.45)}
+#tmrB b{font-size:16px;color:#fff;font-variant-numeric:tabular-nums}#tmrB.hot{border-color:#ff4d5e;background:rgba(60,8,14,.94);animation:tmrP .8s ease-in-out infinite}@keyframes tmrP{50%{box-shadow:0 0 0 5px rgba(255,77,94,.35),0 0 26px rgba(255,77,94,.6)}}
+#owlB{position:absolute;top:calc(58px + var(--st,0px));left:0;z-index:47;display:flex;align-items:center;pointer-events:none;transform:translateX(1000px);animation:owlF 8.5s linear forwards;filter:drop-shadow(0 8px 10px rgba(0,0,0,.45))}
+#owlB .owl{flex:none;animation:owlB .5s ease-in-out infinite alternate}#owlB .owl .wf{transform-origin:40px 40px;animation:owlW .26s ease-in-out infinite alternate}#owlB .owl .ww{transform-origin:62px 46px;animation:owlW2 .26s ease-in-out infinite alternate}
+#owlB .rope{flex:none;margin:0 -4px 0 -14px}
+#owlB .ban{flex:none;padding:12px 26px 12px 22px;background:linear-gradient(180deg,#fff4d8,#efd9a6);border:3px solid #6b4a26;border-radius:6px 2px 2px 6px;clip-path:polygon(0 0,100% 0,94% 50%,100% 100%,0 100%);transform-origin:left center;animation:owlBan 1s ease-in-out infinite alternate}
+#owlB .ban b{font:900 21px var(--display),Georgia,serif;color:#8a1c12;white-space:nowrap;letter-spacing:.3px}
+@keyframes owlF{0%{transform:translateX(1000px)}100%{transform:translateX(-820px)}}@keyframes owlB{0%{transform:translateY(-6px)}100%{transform:translateY(6px)}}
+@keyframes owlW{0%{transform:rotate(14deg)}100%{transform:rotate(-30deg)}}@keyframes owlW2{0%{transform:rotate(-12deg)}100%{transform:rotate(22deg)}}@keyframes owlBan{0%{transform:skewY(-2deg) rotate(-1deg)}100%{transform:skewY(2deg) rotate(1.5deg)}}
 </style>
 </head>
 <body>
@@ -1449,34 +1463,34 @@ function lobPeer(id){if(NETTEST)return Promise.resolve(new FakePeer(id));return 
 const lobParse=d=>{try{return typeof d==='string'?JSON.parse(d):d}catch(e){return null}},lobR=id=>RALL().find(c=>c.id===id),
   lobP=id=>LOB.st&&LOB.st.players.find(p=>p.id===id),lobMe=()=>lobP(LOB.me),lobName=p=>p?'Giocatore '+p.id.slice(1)+(p.ch?' · '+lobR(p.ch).name:''):'—',
   lobLink=()=>location.origin+location.pathname+'#r='+LOB.code,CONN={reliable:true,serialization:'raw'};
-function lobReset(){Object.assign(LOB,{on:0,hub:0,up:0,code:'',me:'',peer:null,hc:null,cs:{},st:null,m:null,spec:0,pc:null,ask:null,note:'',view:'lob',bets:[],odD:0,lastP:-1,local:0,cpuo:0})}
+function lobReset(){Object.assign(LOB,{q:[],mig:0,hp:null,tok:'',rj:null,hoff:0,hbT:0,prb:0,prT:0,on:0,hub:0,up:0,code:'',me:'',peer:null,hc:null,cs:{},st:null,m:null,spec:0,pc:null,ask:null,note:'',view:'lob',bets:[],odD:0,lastP:-1,local:0,cpuo:0})}
 /* ---------- aprire, entrare, uscire ---------- */
-function lobCreate(){lobReset();LOB.on=1;LOB.hub=1;LOB.me='p1';LOB.code=Math.random().toString(36).slice(2,7);LOB.st={players:[{id:'p1',peer:'qaf-'+LOB.code,ch:null,busy:0}],live:[],tour:null,n:1};lobDraw();
+function lobCreate(){lobReset();LOB.on=1;LOB.hub=1;LOB.me='p1';LOB.tok=rndTok();LOB.code=Math.random().toString(36).slice(2,7);LOB.st={players:[{id:'p1',peer:'qaf-'+LOB.code,ch:null,busy:0,tok:LOB.tok}],live:[],tour:null,n:1,g:0,hub:'p1'};lobDraw();
   LOB.tick=setInterval(hubTick,1500);
   lobPeer('qaf-'+LOB.code).then(p=>{if(!LOB.on)return;LOB.peer=p;p.on('open',()=>{LOB.up=1;lobDraw()});p.on('connection',lobIncoming);p.on('error',e=>{if(LOB.on&&!LOB.up)lobQuit('Non riesco a creare la stanza. L\'online funziona solo dal sito del gioco: '+NETSITE)})})
     .catch(()=>lobQuit('L\'online funziona solo dal sito del gioco: '+NETSITE))}
 /* torneo da soli: stessa macchina del torneo online, ma senza collegamenti. Tu giochi, gli altri posti sono del computer */
 function lobLocal(){lobReset();LOB.on=1;LOB.hub=1;LOB.local=1;LOB.up=1;LOB.me='p1';LOB.st={players:[{id:'p1',peer:'local',ch:null,busy:0}],live:[],tour:null,n:1};LOB.tick=setInterval(hubTick,1500);flow={mode:'lob',step:0,p1:null,p2:null,cur:ROSTER[0]};select()}
-function lobJoin(code){lobReset();LOB.on=1;LOB.code=code;lobDraw();
+function lobJoin(code,rj){lobReset();LOB.on=1;LOB.code=code;LOB.rj=rj||null;LOB.tok=rj&&rj.tok||rndTok();lobDraw();
   lobPeer().then(p=>{if(!LOB.on)return;LOB.peer=p;p.on('connection',lobIncoming);
-    p.on('open',()=>{const c=LOB.hc=p.connect('qaf-'+code,Object.assign({metadata:{k:'l'}},CONN));c.on('open',()=>{LOB.up=1;c.send(JSON.stringify({t:'hello'}))});c.on('data',d=>{const m=lobParse(d);if(m)lobOn(m)});c.on('close',()=>{if(LOB.on&&LOB.hc===c)lobQuit('Chi ha creato la stanza è uscito: la stanza è chiusa.')})});
-    p.on('error',e=>{if(LOB.on&&!LOB.up)lobQuit(e&&e.type==='peer-unavailable'?'Stanza non trovata: fatti mandare un link nuovo.':'Collegamento non riuscito. Riprova tra poco.')});
+    p.on('open',()=>{const g0=rj&&rj.code===code?Math.max(0,(rj.g|0)-1):0,gs=[];for(let g=g0;g<=g0+8;g++)gs.push(g);roomProbe(gs,7000,0,c=>{if(!LOB.on||LOB.up){try{c&&c.close()}catch(e){}return}if(c)roomUse(c);else lobQuit(rj?'Quella stanza non c\'è più: il torneo è finito o è stato chiuso.':'Stanza non trovata: fatti mandare un link nuovo.')})});
+    p.on('error',e=>{if(LOB.on&&!LOB.up&&!(e&&e.type==='peer-unavailable'))lobQuit('Collegamento non riuscito. Riprova tra poco.')});
     setTimeout(()=>{if(LOB.on&&!LOB.up&&LOB.code===code)lobQuit('Collegamento non riuscito: la rete blocca i collegamenti diretti. Prova col Wi-Fi.')},20000)})
     .catch(()=>lobQuit('L\'online funziona solo dal sito del gioco: '+NETSITE))}
-function lobClose(){if(!LOB.on)return;const p=LOB.peer,cs=Object.values(LOB.cs),hc=LOB.hc,s=JSON.stringify({t:LOB.hub?'closed':'bye'});
+function lobClose(){if(!LOB.on)return;const p=LOB.peer,cs=Object.values(LOB.cs),hc=LOB.hc,s=JSON.stringify({t:LOB.hub?(Object.keys(LOB.cs).length&&!LOB.local?'handover':'closed'):'bye'});
   try{if(LOB.hub)cs.forEach(c=>c.send(s));else hc&&hc.send(s)}catch(e){}if(LOB.sva){SV=LOB.sva;LOB.sva=null}
   clearInterval(LOB.tick);const mc=NET.conn,sp=NET.specs;NET.conn=null;NET.specs=[];NET.role=null;NET.up=0;specBtn(0);lobReset();
   setTimeout(()=>{try{mc&&mc.close()}catch(e){}sp.forEach(c=>{try{c.close()}catch(e){}});try{p&&p.destroy&&p.destroy()}catch(e){}},300);
   if(location.hash.indexOf('r=')>=0)try{history.replaceState(null,'',location.pathname+location.search)}catch(e){}}
 function lobQuit(msg){lobClose();menu();if(msg){$('#s-how').innerHTML='<h2 class="big" style="font-size:34px">ONLINE</h2><p class="score" style="max-width:640px">'+msg+'</p><div class="acts"><button class="go" id="netBk">OK</button></div>';show('s-how');$('#netBk').onclick=()=>{sfx('ui');menu()}}}
 /* ---------- messaggi ---------- */
-function lobAct(m){if(LOB.hub)hubOn(m,'p1');else try{LOB.hc.send(JSON.stringify(m))}catch(e){}}
-function hubSend(pid,m){if(pid==='p1')lobOn(m);else try{LOB.cs[pid].send(JSON.stringify(m))}catch(e){}}
+function lobAct(m){if(LOB.hub){hubOn(m,LOB.me);return}const c=LOB.hc;if(c&&c._use&&c.open!==false&&!LOB.mig&&LOB.me)try{c.send(JSON.stringify(m));return}catch(e){}LOB.q.push(m);if(LOB.q.length>40)LOB.q.shift()}
+function hubSend(pid,m){if(pid===LOB.me)lobOn(m);else try{LOB.cs[pid].send(JSON.stringify(m))}catch(e){}}
 function hubCast(){const s=JSON.stringify({t:'st',s:LOB.st});for(const k in LOB.cs)try{LOB.cs[k].send(s)}catch(e){}lobSync()}
 function lobIncoming(c){const k=c.metadata&&c.metadata.k;
   if(k==='m'){if(LOB.m&&LOB.m.role==='host'&&!NET.conn)lobWire(c);else LOB.pc=c}
   else if(k==='s')specAdd(c)
-  else if(LOB.hub){c.on('data',d=>{const m=lobParse(d);if(m)hubOn(m,c._pid,c)});c.on('close',()=>hubDrop(c._pid))}
+  else if(LOB.hub){c.on('data',d=>{const m=lobParse(d);if(m&&LOB.hub)hubOn(m,c._pid,c)});c.on('close',()=>{if(c._pid&&LOB.hub&&LOB.cs[c._pid]===c)hubDrop(c._pid,1)})}
   else try{c.close()}catch(e){}}
 /* quello che fa il centralino */
 function hubOn(m,pid,c){const st=LOB.st,t=m.t;
@@ -1498,8 +1512,9 @@ function hubMatch(a,b,T,cpu){const st=LOB.st,mid=++st.n,stg=Math.random()*5|0,lv
   else hubSend(a.id,Object.assign({role:'solo',lvl:cpu.lvl,opp:lobR(cpu.ch).name+' (CPU)'},base));return lv}
 function hubRes(mid,w){const st=LOB.st,i=st.live.findIndex(l=>l.id===mid);if(i<0)return;const lv=st.live[i];st.live.splice(i,1);for(const p of st.players)if(p.busy===mid)p.busy=0;
   if(lv.T&&st.tour)tourSet(lv.T.r,lv.T.i,lv.T.flip?1-w:w);hubCast()}
-function hubDrop(pid){const st=LOB.st;if(!st||!pid)return;const i=st.players.findIndex(p=>p.id===pid);if(i<0)return;const p=st.players[i];st.players.splice(i,1);delete LOB.cs[pid];
-  if(st.tour)for(const s of st.tour.slots)if(s.pid===pid)s.pid=null;
+function hubDrop(pid,away){const st=LOB.st;if(!st||!pid)return;const i=st.players.findIndex(p=>p.id===pid);if(i<0)return;const p=st.players[i];st.players.splice(i,1);delete LOB.cs[pid];
+  if(away&&p.tok){(st.away=st.away||[]).push({id:p.id,tok:p.tok,ch:p.ch});if(st.away.length>20)st.away.shift()}
+  if(st.tour)for(const s of st.tour.slots)if(s.pid===pid){s.pid=null;if(away)s.was=pid}
   if(p.busy){const lv=st.live.find(l=>l.id===p.busy);if(lv)hubRes(lv.id,lv.cpu?(Math.random()<lv.T.q?0:1):lv.a===pid?1:0)}hubCast()}
 /* ---------- torneo (lato centralino) ---------- */
 const tourRate=(S,O,lvl)=>{let r=Object.values(lobR(S.ch).stats).reduce((x,y)=>x+y,0);if(S.pid&&!O.pid)r+=2.4-lvl*.8;return r};
@@ -1608,7 +1623,7 @@ function lobDraw(){if(!LOB.on)return;LOB.view='lob';const st=LOB.st,me=lobMe();
   h+='<div class="quote" style="user-select:all;-webkit-user-select:all;word-break:break-all;margin:0 0 8px;font-size:13px">'+esc(lobLink())+'</div><div class="lobl">';
   for(const p of st.players){const ch=p.ch&&lobR(p.ch),mine=p.id===LOB.me,lv=p.busy&&st.live.find(l=>l.id===p.busy);
     const s=lv?'in partita':ch?'pronto':'sta scegliendo il lottatore…';
-    h+='<div class="lobr'+(mine?' me':'')+'">'+lobFace(ch)+'<b>Giocatore '+p.id.slice(1)+(mine?' (tu)':'')+(p.id==='p1'?' · ha creato la stanza':'')+'<small class="'+(ch&&!lv?'ok':'')+'">'+(ch?esc(ch.name)+' · ':'')+s+'</small></b>'+
+    h+='<div class="lobr'+(mine?' me':'')+'">'+lobFace(ch)+'<b>Giocatore '+p.id.slice(1)+(mine?' (tu)':'')+(p.id===(LOB.st.hub||'p1')?' · tiene la stanza':'')+'<small class="'+(ch&&!lv?'ok':'')+'">'+(ch?esc(ch.name)+' · ':'')+s+'</small></b>'+
       (lv&&!mine&&!(me&&me.busy)?'<button class="alt" data-w="'+lv.id+'">GUARDA</button>':!mine&&ch&&me&&me.ch&&!p.busy&&!me.busy?'<button class="go" data-c="'+p.id+'">SFIDA</button>':'')+'</div>'}
   if(st.players.length<2)h+='<div class="lobr"><i class="lf">+</i><b>In attesa che entri qualcuno<small>Manda il link: chi lo apre compare qui.</small></b></div>';
   h+='</div>';
@@ -1841,7 +1856,7 @@ function cityDraw(){const el=$('#s-city');let h='';
     h+=cityMap([{k:'arena',n:'Arena',s:esc(me.txt),hot:T.phase==='turno'&&me.r===T.r&&!me.out},{k:'tab',n:'Il Tabellone',s:'Chi incontra chi'},{k:'trib',n:'La Tribuna',s:(nl+nc)?(nl+nc)+((nl+nc)===1?' incontro':' incontri')+' da guardare':'Niente in corso',hot:(nl+nc)>0&&!(lobMe()&&lobMe().busy)},
       {k:'shop',n:'Bottega di Marko',s:'Armature, armi, pozioni',off:!myCh},{k:'forge',n:'Fucina di Thomas',s:'Migliora quello che hai',off:!myCh},{k:'bet',n:'Centro Scommesse',s:fine?'Puntate chiuse':'Quote dal vivo',hot:!fine},{k:'inn',n:'La Locanda',s:'Due chiacchiere'}],myCh&&lobR(myCh))}
   h+='<p class="score cst">'+esc(LOB.note||ph)+'</p><div class="acts">'+(LOB.view==='city'&&tourSkipN()?'<button class="go" data-p="skipcpu">⏩ SALTA: RISULTATI SUBITO</button>':'')+
-    (LOB.hub&&LOB.view==='city'?(fine?'<button class="go" data-p="end">CHIUDI IL TORNEO</button>':T.phase==='pausa'?'<button class="go" data-p="open">VIA AL TURNO: '+names[T.r].toUpperCase()+'</button>':''):'')+(LOB.view==='city'?'<button class="alt" data-p="quit">Esci</button>':'')+'</div>';LOB.note='';if(me.out&&!LOB.outSeen&&T.phase!=='fine')h+='<div class="rcp"><div><p class="eyebrow">Eliminato</p><h3>SEI FUORI DAL TORNEO</h3><p class="rct" style="margin-top:0">Ma non è finita: puoi continuare a seguirlo fino alla finale.</p><div class="brow"><span>👀 <b>Tribuna</b> · guardi gli altri incontri dal vivo</span></div><div class="brow"><span>🎲 <b>Centro Scommesse</b> · punti le monete che ti restano</span></div><div class="brow"><span>📜 <b>Tabellone</b> · vedi chi va avanti</span></div><div class="acts" style="margin-top:12px"><button class="go" data-p="out_trib">VAI IN TRIBUNA</button><button class="alt" data-p="out_bet">Centro Scommesse</button><button class="alt" data-p="out_city">Resto in città</button></div></div></div>';
+    (LOB.hub&&LOB.view==='city'?(fine?'<button class="go" data-p="end">CHIUDI IL TORNEO</button>':T.phase==='pausa'&&tourMan()?'<button class="go" data-p="open">VIA AL TURNO: '+names[T.r].toUpperCase()+'</button>':''):'')+(LOB.view==='city'?'<button class="alt" data-p="quit">Esci</button>':'')+'</div>';LOB.note='';if(me.out&&!LOB.outSeen&&T.phase!=='fine')h+='<div class="rcp"><div><p class="eyebrow">Eliminato</p><h3>SEI FUORI DAL TORNEO</h3><p class="rct" style="margin-top:0">Ma non è finita: puoi continuare a seguirlo fino alla finale.</p><div class="brow"><span>👀 <b>Tribuna</b> · guardi gli altri incontri dal vivo</span></div><div class="brow"><span>🎲 <b>Centro Scommesse</b> · punti le monete che ti restano</span></div><div class="brow"><span>📜 <b>Tabellone</b> · vedi chi va avanti</span></div><div class="acts" style="margin-top:12px"><button class="go" data-p="out_trib">VAI IN TRIBUNA</button><button class="alt" data-p="out_bet">Centro Scommesse</button><button class="alt" data-p="out_city">Resto in città</button></div></div></div>';
   else if(LOB.recap){const rc=LOB.recap,net=rc.bs.reduce((a,b)=>a+betNet(T,b),0),pt=rc.bs.reduce((a,b)=>a+b.amt,0),inc=rc.bs.reduce((a,b)=>a+(betNet(T,b)>0?betWin(b):0),0);
     h+='<div class="rcp"><div><p class="eyebrow">Resoconto scommesse</p><h3>'+names[rc.r]+'</h3>'+rc.bs.map(b=>betRow(T,b)).join('')+'<p class="rct">Puntate <b>'+pt+'</b> · incassate <b>'+inc+'</b> · '+(net>=0?'guadagno':'perdita')+' <b style="color:'+(net>=0?'#25d366':'#ff4d5e')+'">'+(net>0?'+':net<0?'−':'')+Math.abs(net)+'</b> '+(Math.abs(net)===1?'moneta':'monete')+'</p><div class="acts"><button class="go" data-p="rcok">HO CAPITO</button></div></div></div>'}
   if(el._h!==h){el._h=h;el.innerHTML=h;cityBlit()}oddsShow()}
@@ -1861,7 +1876,7 @@ $('#s-city').addEventListener('click',e=>{const b=e.target.closest('button');if(
   else if(p==='shop'||p==='forge'){if(b.classList.contains('off'))return;cityGo(p,()=>{const me=lobMe();flow={mode:'lob',step:0,p1:lobR(me.ch),p2:null,cur:lobR(me.ch)};shopOpen('s-city',p)})}
   else if(p==='arena'||p==='inn'){cityGo(p,()=>{LOB.view=p;cityDraw()})}
   else if(p==='skipcpu')tourSkip();else if(p==='open')tourOpen();else if(p==='end')tourEnd();else if(p==='quit')lobQuit()});
-setTimeout(()=>{const m=/[#&]r=([a-z0-9]{4,8})/.exec(location.hash);if(m)lobJoin(m[1])},0);
+setTimeout(()=>{const m=/[#&]r=([a-z0-9]{4,8})/.exec(location.hash);if(m){const r=roomGet();lobJoin(m[1],r&&r.code===m[1]?r:null)}},0);
 /* niente zoom col doppio tocco o col pizzico mentre si gioca dal browser del telefono */
 {let lt=0;document.addEventListener('touchend',e=>{const n=Date.now();if(n-lt<380&&e.cancelable){e.preventDefault();const b=e.target&&e.target.closest&&e.target.closest('button,.card,label,a');if(b&&!b.closest('#touch,#touch2'))b.click()}lt=n},{passive:false});
   for(const ev of['gesturestart','gesturechange','gestureend','dblclick'])document.addEventListener(ev,e=>e.preventDefault(),{passive:false});
@@ -3423,7 +3438,7 @@ function envInn(){const P=[];try{if(!LOB.arc&&LOB.st&&LOB.st.players)for(const p
   for(const o of LOB.innP||[]){const c=RALL().find(x=>x.id===o.id);if(c)P.push({c,n:c.name,s:'«'+o.q+'»'})}
   return'<div class="envp"><h4>Chi c\'è in locanda</h4><div class="innl">'+P.map(p=>'<div class="innp">'+lobFace(p.c)+'<div><b>'+esc(p.n)+'</b><small>'+esc(p.s)+'</small></div></div>').join('')+'</div><div class="acts" style="margin-top:12px;justify-content:flex-start"><button class="go" data-inn="toast">🍻 BRINDISI</button><button class="alt" data-inn="juke">🎸 JUKE-BOX</button></div></div>'}
 function envArena(T,me,names){const fine=T.phase==='fine';return'<div class="envp"><h4>'+(me.si<0?'Sei tra il pubblico':'Il tuo cammino nel torneo')+'</h4><p class="score" style="margin:0 0 10px;text-align:left;font-size:15px">'+esc(me.txt)+'</p>'+
-  (fine?'':LOB.hub?(T.phase==='pausa'?'<div class="acts" style="justify-content:flex-start"><button class="go" data-p="open">VIA AL TURNO: '+names[T.r].toUpperCase()+'</button></div>':'<p class="score" style="margin:0;text-align:left">Il turno è in corso: quando tocca a te vieni chiamato in campo.</p>'):'<p class="score" style="margin:0;text-align:left">'+(T.phase==='pausa'?'Si aspetta il via di chi ha creato la stanza.':'Il turno è in corso: quando tocca a te vieni chiamato in campo.')+'</p>')+'</div>'}
+  (fine?'':LOB.hub&&(tourMan()||T.phase!=='pausa')?(T.phase==='pausa'?'<div class="acts" style="justify-content:flex-start"><button class="go" data-p="open">VIA AL TURNO: '+names[T.r].toUpperCase()+'</button></div>':'<p class="score" style="margin:0;text-align:left">Il turno è in corso: quando tocca a te vieni chiamato in campo.</p>'):'<p class="score" style="margin:0;text-align:left">'+(T.phase==='pausa'?(tourMan()?'Si aspetta il via di chi ha creato la stanza.':'I combattimenti partono da soli: ogni turno si hanno 3 minuti in città, guarda il conto alla rovescia in alto.'):'Il turno è in corso: quando tocca a te vieni chiamato in campo.')+'</p>')+'</div>'}
 /* la Locanda sulla mappa */
 CPL.inn={x:530,y:330,w:124,h:92,tx:530,ty:354};
 function innPaint(c){const x=c.getContext('2d'),INK='#3a2817',cx=530;x.save();x.setTransform(2,0,0,2,0,0);x.lineJoin=x.lineCap='round';
@@ -3457,7 +3472,7 @@ function envSet(el,ek){if(ek!==LOB.envK){LOB.envK=ek;LOB.envIn=null;if(ek){if(ek
 function envIsScene(k){return!!k&&envImg(k)&&(k==='arena'||k==='inn'||LOB.envIn!==k)}
 function scnBox(k,body,acts){const N=NPC[k];return'<div class="scsp"></div><div class="scnd"><div class="scnn"><b>'+esc(N.n)+'</b>'+(N.r?' · '+esc(N.r):'')+'</div><p class="scnq">«'+esc(npcLine(k))+'»</p>'+(N.x?'<p class="scnx">'+esc(N.x)+'</p>':'')+(body||'')+(acts?'<div class="acts">'+acts+'</div>':'')+'</div>'}
 function envSceneHtml(k,eyebrow,T,me,names){const tit={tab:'IL TABELLONE',trib:'LA TRIBUNA',bet:'CENTRO SCOMMESSE',arena:'L\'ARENA',inn:'LA LOCANDA'}[k];let body='',acts='';
-  if(k==='arena'){const fine=T.phase==='fine';body='<p class="scnb">'+esc(me.txt)+'</p>';acts=fine?'':LOB.hub&&T.phase==='pausa'?'<button class="go" data-p="open">VIA AL TURNO: '+names[T.r].toUpperCase()+'</button>':'';if(!acts&&!fine)body+='<p class="scnx">'+(T.phase==='pausa'?'Si aspetta il via di chi ha creato la stanza.':'Il turno è in corso: quando tocca a te vieni chiamato in campo.')+'</p>'}
+  if(k==='arena'){const fine=T.phase==='fine';body='<p class="scnb">'+esc(me.txt)+'</p>';acts=fine?'':LOB.hub&&tourMan()&&T.phase==='pausa'?'<button class="go" data-p="open">VIA AL TURNO: '+names[T.r].toUpperCase()+'</button>':'';if(!acts&&!fine)body+='<p class="scnx">'+(T.phase==='pausa'?(tourMan()?'Si aspetta il via di chi ha creato la stanza.':'I combattimenti partono da soli: ogni turno si hanno 3 minuti in città, guarda il conto alla rovescia in alto.'):'Il turno è in corso: quando tocca a te vieni chiamato in campo.')+'</p>'}
   else if(k==='inn'){const P=[];try{if(!LOB.arc&&LOB.st&&LOB.st.players)for(const p of LOB.st.players){if(!p.ch)continue;P.push({c:lobR(p.ch),n:lobName(p)+(p.id===LOB.me?' (tu)':''),s:p.busy?'sta combattendo':'è in città'})}else if(arcade)P.push({c:arcade.ch,n:arcade.ch.name+' (tu)',s:'tra un incontro e l\'altro'})}catch(e){}
     for(const o of LOB.innP||[]){const c=RALL().find(x=>x.id===o.id);if(c)P.push({c,n:c.name,s:'«'+o.q+'»'})}
     body='<div class="innl">'+P.map(p=>'<div class="innp">'+lobFace(p.c)+'<div><b>'+esc(p.n)+'</b><small>'+esc(p.s)+'</small></div></div>').join('')+'</div>';acts='<button class="go" data-inn="toast">🍻 BRINDISI</button><button class="alt" data-inn="juke">🎸 JUKE-BOX</button>'}
@@ -3549,7 +3564,7 @@ function trBt(r,i){try{const T=LOB.st&&LOB.st.tour,e=T&&T.bn&&T.bn[r+'-'+i],mine
 function quitAsk(){let b=document.getElementById('qtB');if(!b){b=document.createElement('div');b.id='qtB';document.getElementById('stage').appendChild(b);
     b.addEventListener('click',e=>{const t=e.target.closest('button');if(!t||t.disabled)return;sfx('ui');clearInterval(b._iv);b.style.display='none';b.innerHTML='';if(t.dataset.qy)lobQuit()})}
   const host=!!LOB.hub,oth=LOB.st&&LOB.st.players?LOB.st.players.length-1:0;
-  b.innerHTML='<div><p class="eyebrow">⚠ Attenzione · non si torna indietro</p><h3>VUOI DAVVERO USCIRE DAL TORNEO?</h3><p class="qtw">'+(host&&oth>0?'<b>La stanza l\'hai creata tu: se esci, il torneo FINISCE PER TUTTI.</b><br>':'')+'Perdi il posto nel tabellone, le monete, le armi e le scommesse di questo torneo.'+(host?'':' Non potrai rientrare.')+'</p><div class="acts"><button class="go" data-qn="1">NO, RESTO NEL TORNEO</button><button class="qty" data-qy="1" disabled>ESCO DAVVERO (3)</button></div></div>';
+  b.innerHTML='<div><p class="eyebrow">⚠ Attenzione · non si torna indietro</p><h3>VUOI DAVVERO USCIRE DAL TORNEO?</h3><p class="qtw">'+(host&&oth>0?'<b>La stanza la tieni tu: se esci passa a un altro giocatore e il torneo va avanti senza di te.</b><br>':'')+'Perdi il posto nel tabellone, le monete, le armi e le scommesse di questo torneo. Non potrai rientrare.'+'</p><div class="acts"><button class="go" data-qn="1">NO, RESTO NEL TORNEO</button><button class="qty" data-qy="1" disabled>ESCO DAVVERO (3)</button></div></div>';
   b.style.display='grid';sfx('brk');let n=3;const y=b.querySelector('[data-qy]');clearInterval(b._iv);b._iv=setInterval(()=>{n--;if(n<=0){clearInterval(b._iv);y.disabled=false;y.textContent='ESCO DAVVERO'}else y.textContent='ESCO DAVVERO ('+n+')'},1000)}
 document.getElementById('s-city').addEventListener('click',e=>{const b=e.target.closest('button[data-p="quit"]');if(!b)return;const T=LOB.on&&LOB.st&&LOB.st.tour;if(!T||T.phase==='fine')return;e.stopPropagation();e.preventDefault();quitAsk()},true);
 window.addEventListener('beforeunload',e=>{try{const T=LOB.on&&LOB.st&&LOB.st.tour;if(T&&T.phase!=='fine'&&!window.__NOASK){e.preventDefault();e.returnValue='';return''}}catch(_){}});
@@ -3605,6 +3620,109 @@ function crownShow(ch,mine){let b=document.getElementById('crB');if(!b){b=docume
 function crownMaybe(){try{const T=LOB.on&&LOB.st&&LOB.st.tour;if(!T||T.phase!=='fine'||T.champ==null){LOB.crw=0;if(T&&T.rounds&&T.slots&&T.rounds.length>=Math.log2(T.slots.length)){envVidLoad('crown');envImg('crown')}return}
     if(LOB.crw||G||LOB.m||!$('#s-city').classList.contains('on'))return;LOB.crw=1;const me=tourMine();crownShow(lobR(T.slots[T.champ].ch),!!me&&me.si===T.champ)}catch(e){}}
 {const cd0=cityDraw;cityDraw=function(){const r=cd0.apply(this,arguments);crownMaybe();return r};setInterval(crownMaybe,600)}   /* anche a tempo: tornando dal risultato la città non viene ridisegnata */
+
+/* =====================================================================
+   v25 — LA STANZA NON MUORE PIÙ CON CHI L'HA CREATA.
+   Chi tiene la stanza (il «centralino») manda un battito ogni 2 s. Se smette (app chiusa, telefono bloccato, rete persa) o esce con «Esci»,
+   gli altri provano a ritrovarlo; se non risponde, il primo giocatore della lista prende il centralino con un nuovo indirizzo
+   (qaf-<codice>-g1, -g2…: ogni passaggio di mano alza il numero) e gli altri ci si ricollegano. Lo stato del torneo ce l'hanno già tutti.
+   Ogni telefono ricorda la sua stanza (qaf_room): se l'app si chiude e si riapre, dal menu «Rientra nella stanza» riprende il suo posto
+   (stesso giocatore, stesso posto nel tabellone se non è stato eliminato, stesse monete del torneo). Chi teneva la stanza e torna dopo
+   che è passata a un altro, si accorge di non essere più il centralino e rientra come giocatore.
+   ===================================================================== */
+const HBTO=9000,rndTok=()=>Math.random().toString(36).slice(2,10)+Math.random().toString(36).slice(2,8),
+  hid=g=>'qaf-'+LOB.code+(g?'-g'+g:''),RKEY=()=>'qaf_room'+(window.__RK||'');
+function roomGet(){try{const r=JSON.parse(lsGet(RKEY())||'null');return r&&r.code&&r.tok?r:null}catch(e){return null}}
+function roomForget(){try{localStorage.removeItem(RKEY())}catch(e){}}
+setInterval(()=>{if(!LOB.on||LOB.local||!LOB.code||!LOB.me||!LOB.tok||!LOB.st)return;
+  try{lsSet(RKEY(),JSON.stringify({code:LOB.code,me:LOB.me,tok:LOB.tok,g:LOB.st.g|0,t:Date.now(),sv:LOB.sva?SV:null,bets:LOB.sva?LOB.bets:null}))}catch(e){}},2000);
+function migBanner(on,txt){let b=document.getElementById('migB');if(!b){if(!on)return;b=document.createElement('div');b.id='migB';document.getElementById('stage').appendChild(b)}
+  b.style.display=on?'block':'none';if(on)b.textContent=txt||'📡 Chi tiene la stanza non risponde: ci riorganizziamo, il torneo continua…'}
+/* collegamenti verso un centralino: rispondono «pong» con il loro numero; si tiene quello col numero più alto */
+function roomWire(c,onPong){c.on('data',d=>{const m=lobParse(d);if(!m)return;if(!c._use){if(m.t==='pong')onPong(m.g|0);return}LOB.hbT=Date.now();lobOn(m)});
+  c.on('close',()=>{if(c._use&&LOB.on&&LOB.hc===c)lobLost()})}
+function roomProbe(gens,ms,retry,cb){let best=null,done=0,t1=null,iv=null;const cs=[];
+  const fin=()=>{if(done)return;done=1;clearInterval(iv);clearTimeout(to);clearTimeout(t1);for(const c of cs)if(!best||c!==best.c)try{c.close()}catch(e){}cb(best&&best.c,best?best.g:-1)};
+  const att=()=>{if(done||!LOB.on||!LOB.peer)return;for(const g of gens){let c;try{c=LOB.peer.connect(hid(g),Object.assign({metadata:{k:'l'}},CONN))}catch(e){continue}if(!c)continue;cs.push(c);
+      roomWire(c,gg=>{if(done)return;if(!best||gg>best.g)best={c,g:gg};if(!t1)t1=setTimeout(fin,gens.length>1?700:0)});c.on('open',()=>{try{c.send('{"t":"ping"}')}catch(e){}})}};
+  att();if(retry)iv=setInterval(att,2500);const to=setTimeout(fin,ms)}
+function roomUse(c){const was=LOB.mig;c._use=1;LOB.hc=c;LOB.up=1;LOB.mig=0;LOB.hbT=Date.now();migBanner(0);
+  try{c.send(JSON.stringify({t:'hello',tok:LOB.tok,pid:LOB.me||(LOB.rj&&LOB.rj.me)||'',peer:LOB.peer&&LOB.peer.id}))}catch(e){}
+  if(was)LOB.note='Ricollegato: la stanza è passata di mano e il torneo continua.';lobDraw2()}
+function lobDraw2(){try{if(LOB.m||G)return;if(LOB.st&&LOB.st.tour&&$('#s-city').classList.contains('on'))cityDraw();else if($('#s-how').classList.contains('on'))lobDraw()}catch(e){}}
+/* il telefono della persona: se perde il PeerJS (sonno lungo) se ne fa uno nuovo */
+function peerOk(cb){const p=LOB.peer;if(p&&!p.destroyed){if(p.disconnected)try{p.reconnect()}catch(e){}cb();return}
+  lobPeer().then(q=>{if(!LOB.on){try{q.destroy()}catch(e){}return}LOB.peer=q;q.on('connection',lobIncoming);q.on('error',()=>{});let ok=0;const go=()=>{if(!ok){ok=1;cb()}};q.on('open',go);setTimeout(go,4000)}).catch(()=>cb())}
+/* il centralino non risponde più */
+function lobLost(){if(!LOB.on||LOB.hub||LOB.mig||LOB.local)return;LOB.mig=1;const c=LOB.hc;LOB.hc=null;try{c&&c.close()}catch(e){}
+  const st=LOB.st,g=st&&st.g|0,old=st&&st.hub||'p1';migBanner(1);
+  const step2=()=>{const C=(st?st.players:[]).filter(p=>p.id!==old).map(p=>p.id);let k=0;
+    const next=()=>{if(!LOB.on||!LOB.mig)return;if(k>=Math.min(C.length,6)){lobQuit('La stanza si è persa: nessuno è riuscito a tenerla. Create una stanza nuova.');return}
+      const gen=g+1+k,who=C[k];k++;if(who===LOB.me){hubTake(gen,old);return}roomProbe([gen],10000,1,c=>{if(!LOB.on||!LOB.mig){try{c&&c.close()}catch(e){}return}if(c)roomUse(c);else next()})};next()};
+  peerOk(()=>{if(!LOB.on||!LOB.mig)return;if(LOB.hoff){LOB.hoff=0;step2();return}roomProbe([g],5000,1,c=>{if(!LOB.on||!LOB.mig){try{c&&c.close()}catch(e){}return}if(c)roomUse(c);else step2()})})}
+/* prendere il centralino */
+function hubTake(gen,old){const st=LOB.st;LOB.hub=1;LOB.mig=0;LOB.cs={};LOB.hc=null;st.g=gen;st.hub=LOB.me;migBanner(0);
+  lobPeer(hid(gen)).then(p=>{if(!LOB.on||!LOB.hub||(LOB.st.g|0)!==gen){try{p.destroy()}catch(e){}return}LOB.hp=p;p.on('connection',lobIncoming);
+    p.on('error',e=>{if(e&&e.type==='unavailable-id'&&LOB.hub&&(LOB.st.g|0)===gen)lobQuit('Non riesco a tenere la stanza: create una stanza nuova.')})}).catch(()=>{});
+  clearInterval(LOB.tick);LOB.tick=setInterval(hubTick,1500);hubDrop(old,1);
+  LOB.note='Chi teneva la stanza è uscito: ora la tieni tu e il torneo va avanti.';const q=LOB.q.splice(0);for(const m of q)try{hubOn(m,LOB.me)}catch(e){}
+  setTimeout(()=>{if(!LOB.on||!LOB.hub)return;for(const p of LOB.st.players.slice())if(p.id!==LOB.me&&!LOB.cs[p.id])hubDrop(p.id,1)},25000);hubCast()}
+/* chi entra o rientra */
+function hubHello(m,c){const st=LOB.st;let tok=m.tok?String(m.tok).slice(0,24):'',nt=0;if(tok&&tok===LOB.tok){tok=rndTok();nt=1}let p=tok&&st.players.find(x=>x.tok===tok);
+  if(p){const o=LOB.cs[p.id];c._pid=p.id;LOB.cs[p.id]=c;if(o&&o!==c)try{o.close()}catch(e){}if(m.peer)p.peer=m.peer}
+  else{const a=tok&&st.away&&st.away.find(x=>x.tok===tok);if(!a&&st.players.length>=16){try{c.send(JSON.stringify({t:'full'}))}catch(e){}return}
+    const id=a?a.id:'p'+(++st.n);p={id,peer:m.peer||c.peer,ch:a?a.ch:null,busy:0,tok};st.players.push(p);c._pid=id;LOB.cs[id]=c;
+    if(a){st.away=st.away.filter(x=>x!==a);if(st.tour)for(const s of st.tour.slots)if(s.was===id&&s.pid==null){s.pid=id;delete s.was}}}
+  hubSend(p.id,nt?{t:'you',id:p.id,tok}:{t:'you',id:p.id});hubCast()}
+/* chi teneva la stanza e torna: se nel frattempo è passata a un altro, rientra come giocatore */
+function hubProbe(){if(!LOB.on||!LOB.hub||LOB.local||LOB.prb||!LOB.st)return;const g=LOB.st.g|0;LOB.prb=1;
+  peerOk(()=>roomProbe([g+1,g+2,g+3,g+4,g+5],6000,0,(c,gg)=>{LOB.prb=0;if(!c||!LOB.on||!LOB.hub||gg<=g){try{c&&c.close()}catch(e){}return}
+    LOB.hub=0;clearInterval(LOB.tick);const cs=LOB.cs;LOB.cs={};for(const k in cs)try{cs[k].close()}catch(e){}const hp=LOB.hp;LOB.hp=null;try{hp&&hp.destroy()}catch(e){}
+    LOB.mig=1;roomUse(c);LOB.note='Mentre eri via la stanza è passata a un altro giocatore: sei rientrato come giocatore.';lobDraw2()}))}
+/* battito, sorveglianza, ritorno dallo sfondo */
+setInterval(()=>{if(!LOB.on||!LOB.hub||LOB.local||window.__HBOFF||!LOB.st)return;const s=JSON.stringify({t:'hb',g:LOB.st.g|0});for(const k in LOB.cs)try{LOB.cs[k].send(s)}catch(e){}},2000);
+setInterval(()=>{if(!LOB.on||LOB.local)return;
+  if(!LOB.hub&&LOB.hc&&LOB.hc._use&&!LOB.mig&&!document.hidden&&Date.now()-(LOB.hbT||0)>HBTO)lobLost();
+  if(LOB.hub&&LOB.st&&(LOB.st.n>1||LOB.st.g)&&!Object.keys(LOB.cs).length&&Date.now()-(LOB.prT||0)>15000){LOB.prT=Date.now();hubProbe()}},1000);
+{let hidT=0;document.addEventListener('visibilitychange',()=>{if(document.hidden){hidT=Date.now();return}if(!LOB.on||LOB.local)return;
+  if(!LOB.hub)LOB.hbT=Date.now();else if(Date.now()-hidT>3000){LOB.prT=Date.now();hubProbe()}})}
+{const h1=hubOn;hubOn=function(m,pid,c){if(window.__DEAF)return;if(m&&m.t==='ping'){try{c&&c.send(JSON.stringify({t:'pong',g:LOB.st.g|0}))}catch(e){}return}
+   if(m&&m.t==='hello'){if(c)hubHello(m,c);return}if(m&&m.t==='bye'){hubDrop(pid);return}return h1.apply(this,arguments)};
+ const lo1=lobOn;lobOn=function(m){if(m&&m.t==='handover'){LOB.hoff=1;lobLost();return}if(m&&m.t==='you'&&m.tok)LOB.tok=m.tok;const r=lo1.apply(this,arguments);
+   if(m&&m.t==='you'&&LOB.q.length&&LOB.hc){const q=LOB.q.splice(0);for(const x of q)try{LOB.hc.send(JSON.stringify(x))}catch(e){}}return r};
+ const ls1=lobSync;lobSync=function(){const r=ls1.apply(this,arguments);if(LOB.rj&&LOB.rj.sv&&LOB.sva){SV=LOB.rj.sv;LOB.bets=LOB.rj.bets||[];LOB.rj.sv=null;lobDraw2()}return r};
+ const lc1=lobClose;lobClose=function(){const hp=LOB.hp;if(LOB.on&&!LOB.local)roomForget();migBanner(0);const r=lc1.apply(this,arguments);setTimeout(()=>{try{hp&&hp.destroy()}catch(e){}},300);return r};
+ const mn1=menu;menu=function(){const r=mn1.apply(this,arguments);try{if(!LOB.on){const rm=roomGet(),net=document.querySelector('#s-menu [data-go="net"]');
+     if(rm&&Date.now()-rm.t<8*3600e3&&net&&!document.querySelector('#s-menu [data-rj]'))net.insertAdjacentHTML('beforebegin','<button class="bub rjb" data-rj="1"><strong>↩ Rientra nella stanza '+esc(rm.code)+'</strong><span>Eri in '+(rm.sv?'un torneo':'una stanza')+' online: riprendi il tuo posto</span></button>')}}catch(e){}return r};
+ document.getElementById('s-menu').addEventListener('click',e=>{const b=e.target.closest('[data-rj]');if(!b)return;e.stopPropagation();sfx('go');const rm=roomGet();if(rm)lobJoin(rm.code,rm)},true)}
+
+/* =====================================================================
+   v25b — TURNI A TEMPO (solo stanze online). Tra un turno e l'altro si hanno 3 minuti in città; a 30 secondi dalla fine passa un
+   gufetto con lo striscione «Tra 30 secondi iniziano i combattimenti!», poi il turno parte da solo. Il tempo lo tiene il centralino
+   (T.pt = inizio della pausa, sul suo orologio); gli altri correggono la differenza d'orologio col battito (hb.n).
+   Il torneo da soli resta col pulsante «Via al turno».
+   ===================================================================== */
+const tourMan=()=>!!(LOB.local||window.__TMAN),TPAUSE=()=>window.__TPAUSE||180000,TOWL=()=>window.__TOWL||30000,hubNow=()=>Date.now()+(LOB.hub?0:LOB.off||0);
+const OWLSVG='<svg class="owl" viewBox="0 0 120 110" width="120" height="110"><g class="ww"><ellipse cx="68" cy="50" rx="34" ry="15" fill="#6b4220" stroke="#2c1a0b" stroke-width="3" transform="rotate(-28 68 50)"/><path d="M50 46 q22 -22 48 -30" stroke="#a57643" stroke-width="3" fill="none"/></g>'+
+  '<path d="M36 22 l6 14 l-12 -2 z M66 20 l-4 15 l12 -3 z" fill="#5a3518" stroke="#2c1a0b" stroke-width="2.5" stroke-linejoin="round"/>'+
+  '<ellipse cx="52" cy="58" rx="30" ry="33" fill="#8a5a2b" stroke="#2c1a0b" stroke-width="3"/><ellipse cx="50" cy="67" rx="18" ry="22" fill="#ecd3a6"/>'+
+  '<path d="M41 62 l4 4 l4 -4 M51 62 l4 4 l4 -4 M44 72 l4 4 l4 -4 M54 72 l4 4 l4 -4" stroke="#b08655" stroke-width="2" fill="none" stroke-linecap="round"/>'+
+  '<circle cx="40" cy="44" r="12" fill="#fff" stroke="#2c1a0b" stroke-width="3"/><circle cx="64" cy="44" r="12" fill="#fff" stroke="#2c1a0b" stroke-width="3"/>'+
+  '<g class="pp"><circle cx="37" cy="45" r="6" fill="#1a1008"/><circle cx="61" cy="45" r="6" fill="#1a1008"/><circle cx="35" cy="42" r="2" fill="#fff"/><circle cx="59" cy="42" r="2" fill="#fff"/></g>'+
+  '<path d="M48 51 l-6 7 l9 -1 z" fill="#ffb347" stroke="#7a4a10" stroke-width="2" stroke-linejoin="round"/>'+
+  '<g class="wf"><ellipse cx="44" cy="46" rx="30" ry="13" fill="#7a4c22" stroke="#2c1a0b" stroke-width="3" transform="rotate(32 44 46)"/></g>'+
+  '<path d="M46 90 l-3 8 M52 90 l0 9 M58 90 l3 8" stroke="#e98a1d" stroke-width="3.5" stroke-linecap="round"/></svg>';
+function owlFly(){let b=document.getElementById('owlB');if(b)b.remove();b=document.createElement('div');b.id='owlB';
+  b.innerHTML=OWLSVG+'<svg class="rope" width="70" height="40" viewBox="0 0 70 40"><path d="M0 8 Q35 34 70 18" stroke="#6b4a26" stroke-width="3" fill="none"/></svg><div class="ban"><b>⚔ Tra 30 secondi iniziano i combattimenti!</b></div>';
+  document.getElementById('stage').appendChild(b);try{sfx('go');setTimeout(()=>sfx('whistle'),700)}catch(e){}setTimeout(()=>{try{b.remove()}catch(e){}},9000)}
+setInterval(()=>{let c=document.getElementById('tmrB');const T=LOB.on&&!tourMan()&&LOB.st&&LOB.st.tour,on=!!(T&&T.phase==='pausa'&&T.pt&&!G&&!LOB.m);
+  if(!on){if(c)c.style.display='none';return}if(!c){c=document.createElement('div');c.id='tmrB';document.getElementById('stage').appendChild(c)}
+  const rem=Math.max(0,T.pt+TPAUSE()-hubNow()),s=Math.ceil(rem/1000),nm=['Primo turno','Secondo turno','Terzo turno','Quarto turno'][T.r]||'Prossimo turno';
+  c.style.display='block';c.classList.toggle('hot',rem<=TOWL());c.innerHTML='⚔ '+(s>0?nm.toLowerCase().replace(/^./,x=>x.toUpperCase())+' tra <b>'+Math.floor(s/60)+':'+String(s%60).padStart(2,'0')+'</b>':'<b>Si combatte!</b>');
+  const k=T.r+'-'+T.pt;if(rem<=TOWL()&&rem>4000&&LOB.owlK!==k){LOB.owlK=k;owlFly()}},250);
+{const ht0=hubTick;hubTick=function(){const T=LOB.on&&LOB.hub&&LOB.st&&LOB.st.tour;
+   if(T&&!tourMan()){if(T.phase==='pausa'){if(!T.pt){T.pt=Date.now();hubCast()}else if(Date.now()-T.pt>=TPAUSE()){T.pt=0;tourOpen();return}}else if(T.pt)T.pt=0}return ht0.apply(this,arguments)};
+ const lo2=lobOn;lobOn=function(m){if(m&&m.t==='hb'&&m.n)LOB.off=m.n-Date.now();return lo2.apply(this,arguments)}}
 
 menu();requestAnimationFrame(loop);
 </script>
