@@ -5170,6 +5170,13 @@ $('#s-pause').addEventListener('click',e=>{const b=e.target.closest('[data-a="mv
 {const cf=cmapFit;cmapFit=function(){const r=cf.apply(this,arguments);try{const el=$('#s-city');if(!el||!el.classList.contains('fm'))return r;const c=el.querySelector(':scope>.cst'),a=el.querySelector(':scope>.acts');if(!c&&!a)return r;
   let s=el.querySelector(':scope>.cside');if(!s){s=document.createElement('div');s.className='cside';el.appendChild(s)}if(c&&c.parentNode!==s)s.appendChild(c);if(a&&a.parentNode!==s)s.appendChild(a)}catch(e){}return r}}
 
+/* =====================================================================
+   v39 — CITTÀ: si parte più vicini (solo 2D)
+   All'apertura la cartina è già ingrandita sulla città (1,45×), centrata sulla piazza; con − o ⤢ si torna alla vista intera.
+   ===================================================================== */
+const MZ0=1.45,MZC=[640/1344,300/760];
+{const cf=cmapFit;cmapFit=function(){const first=!MZ.c;const r=cf.apply(this,arguments);try{if(first&&MZ.c&&MZ.bw){MZ.z=MZ0;MZ.x=MZ.W/2-MZC[0]*MZ.bw*MZ0;MZ.y=MZ.H/2+14-MZC[1]*MZ.bh*MZ0;mzClamp();mzPaint()}}catch(e){}return r}}
+
 menu();requestAnimationFrame(loop);
 </script>
 </body>
