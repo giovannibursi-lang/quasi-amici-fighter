@@ -1664,7 +1664,7 @@ function netGuestStep(){const g=G;if(!g)return;if(g.freeze)g.freeze.t++;else if(
   for(const p of g.parts){p.life--;if(!p.ring&&!p.line&&!p.beam){p.x+=p.vx;p.y+=p.vy;if(!p.ng)p.vy+=.15}}g.parts=g.parts.filter(p=>p.life>0);
   for(const t of g.texts){t.life--;t.y-=t.pow?.3:.9}g.texts=g.texts.filter(t=>t.life>0);for(const b of g.bubs)b.life--}
 {const st0=step,s0=sfx,v0=vo,g0=grunt,t0=sting,on=()=>G&&G.cfg&&G.cfg.net,rec=a=>{if(NET.role==='host'&&on()&&NET.ev.length<40)NET.ev.push(a)};
-  step=function(){if(NET.role==='guest'&&on()){netGuestStep();return}st0();if(NET.role==='host'&&on()&&(NET.conn||NET.specs.length)&&G.phase!=='done'&&(++NET.n&1)===0)netSnap()};
+  step=function(){if(NET.role==='guest'&&on()){netGuestStep();return}st0();if(NET.role==='host'&&on()&&(NET.conn||NET.specs.length)&&G.phase!=='done'&&(++NET.n%(netSlow()?4:2))===0)netSnap()};
   sfx=function(n){rec(['s',n]);return s0(n)};vo=function(k,v,s){rec(['v',k,v,s?1:0]);return v0(k,v,s)};grunt=function(c,u){rec(['g',c.id,u?1:0]);return g0(c,u)};sting=function(k,r,v,d){rec(['t',k,r,v,d]);return t0(k,r,v,d)}}
 /* =====================================================================
    STANZA ONLINE — un link solo per tutti: lobby con più giocatori, sfide a scelta, spettatori e torneo.
@@ -1681,15 +1681,15 @@ class FakePeer{constructor(id){this.id=id||'x'+Math.random().toString(36).slice(
   _rx(m){if(!m||m.to!==this.id)return;let c=this.c[m.cid];if(m.k==='syn'){c=this._mk(m.from,m.cid,m.meta);this.bc.postMessage({to:m.from,from:this.id,cid:m.cid,k:'ack'});this._em('connection',c);c.open=true;setTimeout(()=>c.h.open&&c.h.open(),0)}
     else if(!c)return;else if(m.k==='ack'){c.open=true;c.h.open&&c.h.open()}else if(m.k==='d'){c.h.data&&c.h.data(m.d)}else if(m.k==='fin'){c.dead=1;c.open=false;delete this.c[m.cid];c.h.close&&c.h.close()}}
   destroy(){for(const k in this.c)this.c[k].close();try{this.bc.close()}catch(e){}}}
-function lobPeer(id){if(NETTEST)return Promise.resolve(new FakePeer(id));return netLib().then(()=>id?new Peer(id):new Peer())}
+function lobPeer(id){if(NETTEST)return Promise.resolve(new FakePeer(id));return Promise.resolve(new RelayPeer(id))}
 const lobParse=d=>{try{return typeof d==='string'?JSON.parse(d):d}catch(e){return null}},lobR=id=>RALL().find(c=>c.id===id),
-  lobP=id=>LOB.st&&LOB.st.players.find(p=>p.id===id),lobMe=()=>lobP(LOB.me),lobName=p=>p?'Giocatore '+p.id.slice(1)+(p.ch?' · '+lobR(p.ch).name:''):'—',
-  lobLink=()=>location.origin+location.pathname+'#r='+LOB.code,CONN={reliable:true,serialization:'raw'};
+  lobP=id=>LOB.st&&LOB.st.players.find(p=>p.id===id),lobMe=()=>lobP(LOB.me),lobName=p=>p?pNm(p)+(p.ch?' · '+lobR(p.ch).name:''):'—',
+  lobLink=()=>(/github\.io$|^localhost$|^127\./.test(location.hostname)?location.origin+location.pathname:'https://'+NETSITE+'/')+'#r='+LOB.code,CONN={reliable:true,serialization:'raw'};
 function lobReset(){Object.assign(LOB,{q:[],mig:0,hp:null,tok:'',rj:null,hoff:0,hbT:0,prb:0,prT:0,on:0,hub:0,up:0,code:'',me:'',peer:null,hc:null,cs:{},st:null,m:null,spec:0,pc:null,ask:null,note:'',view:'lob',bets:[],odD:0,lastP:-1,local:0,cpuo:0})}
 /* ---------- aprire, entrare, uscire ---------- */
-function lobCreate(){lobReset();LOB.on=1;LOB.hub=1;LOB.me='p1';LOB.tok=rndTok();LOB.code=Math.random().toString(36).slice(2,7);LOB.st={players:[{id:'p1',peer:'qaf-'+LOB.code,ch:null,busy:0,tok:LOB.tok}],live:[],tour:null,n:1,g:0,hub:'p1'};lobDraw();
+function lobCreate(){lobReset();LOB.on=1;LOB.hub=1;LOB.me='p1';LOB.tok=rndTok();LOB.code=Math.random().toString(36).slice(2,7);LOB.st={players:[{id:'p1',peer:'qaf-'+LOB.code,ch:null,busy:0,tok:LOB.tok,nm:myName()}],live:[],tour:null,n:1,g:0,hub:'p1'};lobDraw();
   LOB.tick=setInterval(hubTick,1500);
-  lobPeer('qaf-'+LOB.code).then(p=>{if(!LOB.on)return;LOB.peer=p;p.on('open',()=>{LOB.up=1;lobDraw()});p.on('connection',lobIncoming);p.on('error',e=>{if(LOB.on&&!LOB.up)lobQuit('Non riesco a creare la stanza. L\'online funziona solo dal sito del gioco: '+NETSITE)})})
+  lobPeer('qaf-'+LOB.code).then(p=>{if(!LOB.on)return;LOB.peer=p;p.on('open',()=>{LOB.up=1;lobDraw()});p.on('connection',lobIncoming);p.on('error',e=>{if(LOB.on&&!LOB.up)lobQuit('Non riesco a collegarmi ai server del gioco. Controlla la connessione (Wi-Fi o dati) e riprova. Se stai giocando dentro Claude, apri il gioco dal sito: '+NETSITE)})})
     .catch(()=>lobQuit('L\'online funziona solo dal sito del gioco: '+NETSITE))}
 /* torneo da soli: stessa macchina del torneo online, ma senza collegamenti. Tu giochi, gli altri posti sono del computer */
 function lobLocal(){lobReset();LOB.on=1;LOB.hub=1;LOB.local=1;LOB.up=1;LOB.me='p1';LOB.st={players:[{id:'p1',peer:'local',ch:null,busy:0}],live:[],tour:null,n:1};LOB.tick=setInterval(hubTick,1500);flow={mode:'lob',step:0,p1:null,p2:null,cur:ROSTER[0]};select()}
@@ -1839,15 +1839,15 @@ function lobDraw(){if(!LOB.on)return;LOB.view='lob';const st=LOB.st,me=lobMe();
   if(LOB.local){const ch=me&&me.ch&&lobR(me.ch);$('#s-how').innerHTML='<p class="eyebrow">Tu contro il computer</p><h2 class="big" style="font-size:34px;margin:0 0 8px">TORNEO</h2>'+(ch?por(ch)+'<p class="score" style="margin:4px 0 2px"><b style="color:'+ch.color+'">'+esc(ch.name)+'</b> · scegli quanti siete in tabellone</p>':'<p class="score">Prima scegli il tuo lottatore.</p>')+
       '<div class="acts">'+(ch?girBtn()+[4,8,16].map(n=>'<button class="go" data-l="tour" data-n="'+n+'"'+(LOB.gir&&n<8?' disabled':'')+'>'+(n===4?'TORNEO A 4':'A '+n)+'</button>').join(''):'')+'<button class="'+(ch?'alt':'go')+'" data-l="pick">'+(ch?'Cambia lottatore':'SCEGLI IL LOTTATORE')+'</button><button class="alt" data-l="quit">Esci</button></div>'+
       '<p class="score" style="font-size:12px;margin-top:6px">Gli altri posti li prende il computer. Tra un turno e l\'altro: città, bottega, fucina e scommesse. Le monete valgono solo per questo torneo.</p>';show('s-how');if(musWant!=='select')playMusic('select');return}
-  let h='<h2 class="big" style="font-size:30px;margin:0 0 6px">STANZA ONLINE</h2>';
+  let h=LOB.up&&LOB.st?lobHead():'<h2 class="big" style="font-size:30px;margin:0 0 6px">STANZA ONLINE</h2>';
   if(!LOB.up||!st){h+='<p class="score" id="joinSt">'+(LOB.hub?'Creo la stanza…':joinMsg())+'</p><div class="acts"><button class="alt" data-l="quit">Annulla</button></div>';$('#s-how').innerHTML=h;show('s-how');return}
-  h+='<div class="hsteps">'+(LOB.hub?'<span><b>1</b>Tocca «Manda il link», invialo nel gruppo e <b>torna subito qui</b>: finché sei fuori dal gioco gli altri non riescono a entrare</span><span><b>2</b>Chi lo apre dal telefono entra qui: non c\'è niente da scaricare</span><span><b>3</b>Quando compare un amico, tocca SFIDA accanto al suo nome</span>':'<span><b>1</b>Sei dentro la stanza</span><span><b>2</b>Tocca «Scegli il lottatore»</span><span><b>3</b>Tocca SFIDA accanto a un amico, o aspetta che ti sfidi lui</span>')+'</div>';
+  h+='<div class="hsteps">'+(LOB.hub?'<span><b>1</b>Tocca «Manda il link», invialo nel gruppo e <u>torna subito qui</u>: finché sei fuori dal gioco gli altri non riescono a entrare</span><span><b>2</b>Chi lo apre entra qui. Chi apre il gioco trova la stanza in «Online»</span><span><b>3</b>Quando compare un amico, tocca SFIDA accanto al suo nome</span>':'<span><b>1</b>Sei dentro la stanza</span><span><b>2</b>Tocca «Scegli il lottatore»</span><span><b>3</b>Tocca SFIDA accanto a un amico, o aspetta che ti sfidi lui</span>')+'</div>';
   h+='<div class="quote" style="user-select:all;-webkit-user-select:all;word-break:break-all;margin:0 0 8px;font-size:13px">'+esc(lobLink())+'</div><div class="lobl">';
   for(const p of st.players){const ch=p.ch&&lobR(p.ch),mine=p.id===LOB.me,lv=p.busy&&st.live.find(l=>l.id===p.busy);
     const s=lv?'in partita':ch?'pronto':'sta scegliendo il lottatore…';
-    h+='<div class="lobr'+(mine?' me':'')+'">'+lobFace(ch)+'<b>Giocatore '+p.id.slice(1)+(mine?' (tu)':'')+(p.id===(LOB.st.hub||'p1')?' · tiene la stanza':'')+'<small class="'+(ch&&!lv?'ok':'')+'">'+(ch?esc(ch.name)+' · ':'')+s+'</small></b>'+
+    h+='<div class="lobr'+(mine?' me':'')+'">'+lobFace(ch)+'<b>'+esc(pNm(p))+(mine?' (tu)':'')+(p.id===(LOB.st.hub||'p1')?' · tiene la stanza':'')+'<small class="'+(ch&&!lv?'ok':'')+'">'+(ch?esc(ch.name)+' · ':'')+s+'</small></b>'+
       (lv&&!mine&&!(me&&me.busy)?'<button class="alt" data-w="'+lv.id+'">GUARDA</button>':!mine&&ch&&me&&me.ch&&!p.busy&&!me.busy?'<button class="go" data-c="'+p.id+'">SFIDA</button>':'')+'</div>'}
-  if(st.players.length<2)h+='<div class="lobr"><i class="lf">+</i><b>In attesa che entri qualcuno<small>Manda il link: chi lo apre compare qui.</small></b></div>';
+  if(st.players.length<2)h+='<div class="lobr"><i class="lf">+</i><b>In attesa che entri qualcuno<small>Manda il link o di\' agli amici di aprire Online: compaiono qui appena entrano.</small></b></div>';
   h+='</div>';
   if(LOB.ask){const q=lobP(LOB.ask);h+='<div class="lobask"><b>'+esc(lobName(q))+' ti sfida!</b><button class="go" data-l="acc">ACCETTO</button><button class="alt" data-l="no">No</button></div>'}
   else if(LOB.note){h+='<p class="score" style="color:#ffc83d;margin:6px 0 0">'+esc(LOB.note)+'</p>';LOB.note=''}
@@ -1863,7 +1863,7 @@ $('#s-how').addEventListener('click',e=>{const b=e.target.closest('button');if(!
   else if(d.l==='acc'){sfx('go');const f=LOB.ask;LOB.ask=null;lobAct({t:'acc',from:f})}
   else if(d.l==='no'){sfx('ui');lobAct({t:'no',to:LOB.ask});LOB.ask=null;lobDraw()}
   else if(d.l==='pick'){sfx('ui');const me=lobMe();flow={mode:'lob',step:0,p1:null,p2:null,cur:me&&me.ch?lobR(me.ch):ROSTER[0]};select()}
-  else if(d.l==='share'){sfx('ui');const t='Entra nella stanza di Quasi Amici Fighter: tocca il link dal telefono e sei dentro, non c\'è niente da scaricare. Poi scegli il lottatore.\n'+lobLink();try{if(navigator.share)navigator.share({text:t}).catch(()=>{});else navigator.clipboard.writeText(lobLink()).then(()=>{b.textContent='LINK COPIATO'}).catch(()=>{})}catch(_){}}
+  else if(d.l==='share'){sfx('ui');const t='Entra nella mia stanza di Quasi Amici Fighter (codice '+String(LOB.code).toUpperCase()+'): tocca il link, oppure apri il gioco e vai su Online.\n'+lobLink();try{if(navigator.share)navigator.share({text:t}).catch(()=>{});else navigator.clipboard.writeText(lobLink()).then(()=>{b.textContent='LINK COPIATO'}).catch(()=>{})}catch(_){}}
   else if(d.l==='tour'){sfx('go');LOB.girV=0;tourStart(+d.n||4,LOB.cpuo,LOB.gir&&+d.n>=8?1:0)}
   else if(d.l==='gir'){sfx('ui');LOB.gir=!LOB.gir;lobDraw()}
   else if(d.l==='cpuo'){sfx('ui');LOB.cpuo=!LOB.cpuo;lobDraw()}
@@ -2104,7 +2104,7 @@ $('#s-city').addEventListener('click',e=>{const b=e.target.closest('button');if(
   else if(p==='shop'||p==='forge'){if(b.classList.contains('off'))return;cityGo(p,()=>{const me=lobMe();flow={mode:'lob',step:0,p1:lobR(me.ch),p2:null,cur:lobR(me.ch)};shopOpen('s-city',p)})}
   else if(p==='arena'||p==='inn'){cityGo(p,()=>{LOB.view=p;cityDraw()})}
   else if(p==='skipcpu')tourSkip();else if(p==='open')tourOpen();else if(p==='end')tourEnd();else if(p==='quit')lobQuit()});
-setTimeout(()=>{const m=/[#&]r=([a-z0-9]{4,8})/.exec(location.hash);if(m){const r=roomGet();lobJoin(m[1],r&&r.code===m[1]?r:null)}},0);
+setTimeout(()=>{const m=/[#&]r=([a-z0-9]{4,8})/.exec(location.hash);if(m){const r=roomGet();joinAsk(m[1],r&&r.code===m[1]?r:null)}},0);
 /* niente zoom col doppio tocco o col pizzico mentre si gioca dal browser del telefono */
 {let lt=0;document.addEventListener('touchend',e=>{const n=Date.now();if(n-lt<380&&e.cancelable){e.preventDefault();const b=e.target&&e.target.closest&&e.target.closest('button,.card,label,a');if(b&&!b.closest('#touch,#touch2'))b.click()}lt=n},{passive:false});
   for(const ev of['gesturestart','gesturechange','gestureend','dblclick'])document.addEventListener(ev,e=>e.preventDefault(),{passive:false});
@@ -3080,7 +3080,7 @@ $('#s-menu').addEventListener('click',e=>{const b=e.target.closest('button');if(
   if(go==='mvol'){sfx('ui');musSetLv();menu();return}
   sfx('ui');
   if(go==='how'){howTo();return}
-  if(go==='net'){lobCreate();return}if(go==='tour'){lobLocal();return}
+  if(go==='net'){onlineMenu();return}if(go==='tour'){lobLocal();return}
   flow={mode:go,step:0,p1:null,p2:null,cur:ROSTER[0]};vo('ann_scegli',1,true);select()});
 
 function select(){playMusic('select');const f=flow,two=f.mode==='2p',second=f.step===1;
@@ -3924,8 +3924,8 @@ function roomProbe(gens,ms,retry,cb){let best=null,done=0,t1=null,iv=null;const 
       roomWire(c,gg=>{if(done)return;if(!best||gg>best.g)best={c,g:gg};if(!t1)t1=setTimeout(fin,gens.length>1?700:0)});c.on('open',()=>{try{c.send('{"t":"ping"}')}catch(e){}})}};
   att();if(retry)iv=setInterval(att,2500);const to=setTimeout(fin,ms)}
 function roomUse(c){const was=LOB.mig;c._use=1;LOB.hc=c;LOB.up=1;LOB.mig=0;LOB.hbT=Date.now();migBanner(0);
-  try{c.send(JSON.stringify({t:'hello',tok:LOB.tok,pid:LOB.me||(LOB.rj&&LOB.rj.me)||'',peer:LOB.peer&&LOB.peer.id}))}catch(e){}
-  if(was)LOB.note='Ricollegato: la stanza è passata di mano e il torneo continua.';lobDraw2()}
+  try{c.send(JSON.stringify({t:'hello',nm:myName(),tok:LOB.tok,pid:LOB.me||(LOB.rj&&LOB.rj.me)||'',peer:LOB.peer&&LOB.peer.id}))}catch(e){}
+  if(was)LOB.note='Ricollegato alla stanza: si continua.';lobDraw2()}
 function lobDraw2(){try{if(LOB.m||G)return;if(LOB.st&&LOB.st.tour&&$('#s-city').classList.contains('on'))cityDraw();else if($('#s-how').classList.contains('on'))lobDraw()}catch(e){}}
 /* il telefono della persona: se perde il PeerJS (sonno lungo) se ne fa uno nuovo */
 function peerOk(cb){const p=LOB.peer;if(p&&!p.destroyed){if(p.disconnected)try{p.reconnect()}catch(e){}cb();return}
@@ -3936,7 +3936,7 @@ function lobLost(){if(!LOB.on||LOB.hub||LOB.mig||LOB.local)return;LOB.mig=1;cons
   const step2=()=>{const C=(st?st.players:[]).filter(p=>p.id!==old).map(p=>p.id);let k=0;
     const next=()=>{if(!LOB.on||!LOB.mig)return;if(k>=Math.min(C.length,6)){lobQuit('La stanza si è persa: nessuno è riuscito a tenerla. Create una stanza nuova.');return}
       const gen=g+1+k,who=C[k];k++;if(who===LOB.me){hubTake(gen,old);return}roomProbe([gen],10000,1,c=>{if(!LOB.on||!LOB.mig){try{c&&c.close()}catch(e){}return}if(c)roomUse(c);else next()})};next()};
-  peerOk(()=>{if(!LOB.on||!LOB.mig)return;if(LOB.hoff){LOB.hoff=0;step2();return}roomProbe([g],5000,1,c=>{if(!LOB.on||!LOB.mig){try{c&&c.close()}catch(e){}return}if(c)roomUse(c);else step2()})})}
+  peerOk(()=>{if(!LOB.on||!LOB.mig)return;if(LOB.hoff){LOB.hoff=0;step2();return}hubWait(g,step2)})}
 /* prendere il centralino */
 function hubTake(gen,old){const st=LOB.st;LOB.hub=1;LOB.mig=0;LOB.cs={};LOB.hc=null;st.g=gen;st.hub=LOB.me;migBanner(0);
   lobPeer(hid(gen)).then(p=>{if(!LOB.on||!LOB.hub||(LOB.st.g|0)!==gen){try{p.destroy()}catch(e){}return}LOB.hp=p;p.on('connection',lobIncoming);
@@ -3946,9 +3946,9 @@ function hubTake(gen,old){const st=LOB.st;LOB.hub=1;LOB.mig=0;LOB.cs={};LOB.hc=n
   setTimeout(()=>{if(!LOB.on||!LOB.hub)return;for(const p of LOB.st.players.slice())if(p.id!==LOB.me&&!LOB.cs[p.id])hubDrop(p.id,1)},25000);hubCast()}
 /* chi entra o rientra */
 function hubHello(m,c){const st=LOB.st;let tok=m.tok?String(m.tok).slice(0,24):'',nt=0;if(tok&&tok===LOB.tok){tok=rndTok();nt=1}let p=tok&&st.players.find(x=>x.tok===tok);
-  if(p){const o=LOB.cs[p.id];c._pid=p.id;LOB.cs[p.id]=c;if(o&&o!==c)try{o.close()}catch(e){}if(m.peer)p.peer=m.peer}
+  if(p){const o=LOB.cs[p.id];c._pid=p.id;LOB.cs[p.id]=c;if(o&&o!==c)try{o.close()}catch(e){}if(m.peer)p.peer=m.peer;if(m.nm)p.nm=String(m.nm).replace(/[<>"]/g,'').slice(0,18)}
   else{const a=tok&&st.away&&st.away.find(x=>x.tok===tok);if(!a&&st.players.length>=16){try{c.send(JSON.stringify({t:'full'}))}catch(e){}return}
-    const id=a?a.id:'p'+(++st.n);p={id,peer:m.peer||c.peer,ch:a?a.ch:null,busy:0,tok};st.players.push(p);c._pid=id;LOB.cs[id]=c;
+    const id=a?a.id:'p'+(++st.n);p={id,peer:m.peer||c.peer,ch:a?a.ch:null,busy:0,tok,nm:String(m.nm||'').replace(/[<>"]/g,'').slice(0,18)};st.players.push(p);c._pid=id;LOB.cs[id]=c;
     if(a){st.away=st.away.filter(x=>x!==a);if(st.tour)for(const s of st.tour.slots)if(s.was===id&&s.pid==null){s.pid=id;delete s.was}}}
   hubSend(p.id,nt?{t:'you',id:p.id,tok}:{t:'you',id:p.id});hubCast()}
 /* chi teneva la stanza e torna: se nel frattempo è passata a un altro, rientra come giocatore */
@@ -5482,6 +5482,232 @@ function peerKeep(){try{const ps=[LOB.on&&!LOB.local?LOB.peer:null,LOB.on?LOB.hp
 setInterval(peerKeep,2500);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)setTimeout(peerKeep,50)});
 addEventListener('online',()=>setTimeout(peerKeep,300));
+
+/* =====================================================================
+   v42 — ONLINE RIFATTO SUI SERVER DI MESSAGGI (solo 2D)
+   Prima i telefoni dovevano collegarsi direttamente tra loro (WebRTC). I server
+   «ponte» gratuiti della libreria non esistono più: chi era su rete dati o su
+   reti diverse non riusciva a entrare. Ora tutto passa da tre server pubblici
+   di messaggi (MQTT su WebSocket: EMQX, HiveMQ, Mosquitto), usati insieme:
+   se uno cade gli altri reggono. Durante i combattimenti si prova anche il
+   collegamento diretto, più veloce; se non riesce si resta sui server.
+   Il resto (stanza, torneo, tribuna, passaggio di mano) è identico: RelayPeer
+   imita la libreria di prima.
+   ===================================================================== */
+const MQB=(()=>{try{const x=localStorage.getItem('qaf_mq');if(x)return JSON.parse(x)}catch(e){}
+  return['wss://broker.emqx.io:8084/mqtt','wss://broker.hivemq.com:8884/mqtt','wss://test.mosquitto.org:8081/mqtt']})(),
+  MQP='qafx7/',NLOG=[],MQE=new TextEncoder(),MQD=new TextDecoder();
+function nlog(s){const d=new Date(),p=n=>String(n).padStart(2,'0');NLOG.push(p(d.getHours())+':'+p(d.getMinutes())+':'+p(d.getSeconds())+' '+s);if(NLOG.length>150)NLOG.shift()}
+function mqLen(n){const a=[];do{let b=n%128;n=Math.floor(n/128);if(n>0)b|=128;a.push(b)}while(n>0);return a}
+function mqStr(s){const b=MQE.encode(s),o=new Uint8Array(b.length+2);o[0]=b.length>>8;o[1]=b.length&255;o.set(b,2);return o}
+function mqCat(...a){let n=0;for(const x of a)n+=x.length;const o=new Uint8Array(n);let i=0;for(const x of a){o.set(x,i);i+=x.length}return o}
+function mqPkt(h,body){return mqCat(Uint8Array.of(h,...mqLen(body.length)),body)}
+const MQZ=typeof CompressionStream!=='undefined'&&typeof DecompressionStream!=='undefined';
+function mqPack(txt){if(txt==null)return Promise.resolve(new Uint8Array(0));const b=MQE.encode(txt);if(!MQZ||b.length<900)return Promise.resolve(b);
+  return new Response(new Blob([b]).stream().pipeThrough(new CompressionStream('deflate-raw'))).arrayBuffer().then(z=>mqCat(Uint8Array.of(1),new Uint8Array(z))).catch(()=>b)}
+function mqOpen(u8){if(!u8.length)return Promise.resolve(null);if(u8[0]!==1)return Promise.resolve(MQD.decode(u8));
+  return new Response(new Blob([u8.subarray(1)]).stream().pipeThrough(new DecompressionStream('deflate-raw'))).text()}
+/* ---------- un server ---------- */
+class MqC{constructor(url,bus){this.url=url;this.bus=bus;this.ws=null;this.ok=0;this.buf=new Uint8Array(0);this.pid=1;this.subs=new Set();this.back=700;this.last=0;this.open()}
+  host(){try{return new URL(this.url).hostname.replace(/^(broker|test)\./,'').split('.')[0]}catch(e){return this.url}}
+  open(){if(this.ws)return;let ws;try{ws=new WebSocket(this.url,['mqtt'])}catch(e){this.retry();return}this.ws=ws;ws.binaryType='arraybuffer';this.ok=0;this.buf=new Uint8Array(0);this.last=Date.now();
+    const to=setTimeout(()=>{if(this.ws===ws&&!this.ok)this.kill()},9000);
+    ws.onopen=()=>{const id='qaf'+Math.random().toString(36).slice(2,12);this.raw(mqPkt(0x10,mqCat(Uint8Array.of(0,4,77,81,84,84,4,2,0,30),mqStr(id))))};
+    ws.onmessage=e=>{this.last=Date.now();try{this.feed(new Uint8Array(e.data))}catch(x){}};
+    ws.onclose=()=>{clearTimeout(to);if(this.ws!==ws)return;this.ws=null;const was=this.ok;this.ok=0;if(was)nlog('server '+this.host()+': perso');this.bus.chg();this.retry()};ws.onerror=()=>{}}
+  retry(){clearTimeout(this.rt);this.rt=setTimeout(()=>this.open(),this.back);this.back=Math.min(this.back*1.7,9000)}
+  kill(){const ws=this.ws;this.ws=null;const was=this.ok;this.ok=0;try{ws&&ws.close()}catch(e){}if(was)nlog('server '+this.host()+': perso');this.bus.chg();this.retry()}
+  now(){if(!this.ws){clearTimeout(this.rt);this.back=700;this.open()}else if(this.ok)this.raw(Uint8Array.of(0xC0,0))}
+  raw(u8){try{if(this.ws&&this.ws.readyState===1){this.ws.send(u8);return true}}catch(e){}return false}
+  subP(t){const p=this.pid=(this.pid%65000)+1;return mqPkt(0x82,mqCat(Uint8Array.of(p>>8,p&255),mqStr(t),Uint8Array.of(0)))}
+  unsubP(t){const p=this.pid=(this.pid%65000)+1;return mqPkt(0xA2,mqCat(Uint8Array.of(p>>8,p&255),mqStr(t)))}
+  pubP(t,pl,ret){return mqPkt(0x30|(ret?1:0),mqCat(mqStr(t),pl))}
+  feed(ch){let b=this.buf.length?mqCat(this.buf,ch):ch;
+    for(;;){if(b.length<2)break;let m=1,v=0,i=1,c;do{if(i>=b.length){c=-1;break}c=b[i++];v+=(c&127)*m;m*=128}while(c&128&&i<6);if(c===-1)break;const tot=i+v;if(b.length<tot)break;
+      this.pkt(b[0],b.subarray(i,tot));b=b.subarray(tot)}
+    this.buf=b.length?b.slice():new Uint8Array(0)}
+  pkt(h,body){const ty=h>>4;
+    if(ty===2){if(body[1]===0){this.ok=1;this.back=700;nlog('server '+this.host()+': collegato');for(const t of this.subs)this.raw(this.subP(t));this.bus.chg()}else this.kill()}
+    else if(ty===3){const tl=body[0]<<8|body[1],t=MQD.decode(body.subarray(2,2+tl));let o=2+tl;if((h>>1)&3)o+=2;this.bus.rx(t,body.slice(o))}}}
+/* ---------- i tre server insieme ---------- */
+const MQ={cs:[],h:new Map(),w:new Set(),pq:Promise.resolve(),rq:Promise.resolve(),
+  start(){if(this.cs.length)return;this.cs=MQB.map(u=>new MqC(u,this));
+    setInterval(()=>{const n=Date.now();for(const c of this.cs)if(c.ok){if(n-c.last>45000)c.kill();else c.raw(Uint8Array.of(0xC0,0))}},15000);
+    document.addEventListener('visibilitychange',()=>{if(!document.hidden)this.cs.forEach(c=>c.now())});addEventListener('online',()=>this.cs.forEach(c=>c.now()))},
+  up(){return this.cs.some(c=>c.ok)},n(){return this.cs.filter(c=>c.ok).length},
+  chg(){for(const f of this.w)try{f()}catch(e){}},
+  sub(t,fn){this.start();let s=this.h.get(t);if(!s){s=new Set();this.h.set(t,s);for(const c of this.cs){c.subs.add(t);if(c.ok)c.raw(c.subP(t))}}s.add(fn)},
+  unsub(t,fn){const s=this.h.get(t);if(!s)return;s.delete(fn);if(s.size)return;this.h.delete(t);for(const c of this.cs){c.subs.delete(t);if(c.ok)c.raw(c.unsubP(t))}},
+  pub(t,obj,ret){this.start();const txt=obj==null?null:typeof obj==='string'?obj:JSON.stringify(obj);
+    this.pq=this.pq.then(()=>mqPack(txt)).then(pl=>{for(const c of this.cs)if(c.ok)c.raw(c.pubP(t,pl,ret))}).catch(()=>{})},
+  rx(t,u8){this.rq=this.rq.then(()=>mqOpen(u8)).then(txt=>{let o=null;if(txt!=null){try{o=JSON.parse(txt)}catch(e){return}}
+      const hs=[];const s=this.h.get(t);if(s)hs.push(...s);for(const[k,v]of this.h)if(k.endsWith('/+')&&t.startsWith(k.slice(0,-1))&&t.indexOf('/',k.length-1)<0)hs.push(...v);
+      for(const f of hs)try{f(o,t)}catch(e){console.error(e)}}).catch(()=>{})}};
+/* ---------- RelayPeer: stessa forma della libreria di prima, ma passa dai server ---------- */
+const RLIVE=35000,RSYN=6500;
+class RelayPeer{constructor(id){this.id=id||('g'+Math.random().toString(36).slice(2,11));this.h={};this.c={};this.seen=new Set();this.sq=[];this.ls={};this.ear={};
+    this.open=false;this.destroyed=false;this.disconnected=false;this.topic=MQP+'p/'+this.id;this.fn=o=>this._rx(o);MQ.sub(this.topic,this.fn);
+    this.w=()=>{if(this.destroyed||this.open||!MQ.up())return;this.open=true;clearTimeout(this.et);nlog('pronto ('+this.id+')');this._em('open',this.id)};MQ.w.add(this.w);setTimeout(this.w,0);
+    this.et=setTimeout(()=>{if(!this.open&&!this.destroyed){nlog('nessun server raggiungibile');this._em('error',{type:'network'})}},12000);
+    this.kt=setInterval(()=>this._keep(),5000);this.vis=()=>{if(!document.hidden){const n=Date.now();for(const k in this.c)this.ls[this.c[k].peer]=n}};document.addEventListener('visibilitychange',this.vis)}
+  on(e,f){(this.h[e]=this.h[e]||[]).push(f);return this}
+  _em(e,a){(this.h[e]||[]).forEach(f=>{try{f(a)}catch(x){console.error(x)}})}
+  reconnect(){MQ.cs.forEach(c=>c.now())}
+  _tx(to,env){env.f=this.id;if(env.k!=='d'&&env.k!=='fin')env.u=Math.random().toString(36).slice(2,11);MQ.pub(MQP+'p/'+to,env)}
+  _mk(peer,cid,meta){const P=this,c={peer,metadata:meta,cid,open:false,h:{},sq:0,nx:1,bf:new Map(),dc:null,pc:null,t0:Date.now(),
+      on(e,f){(c.h[e]=c.h[e]||[]).push(f);return c},_e(e,a){(c.h[e]||[]).forEach(f=>{try{f(a)}catch(x){console.error(x)}})},
+      send(d){if(c.dead)return;const env={k:'d',c:cid,s:++c.sq,d:typeof d==='string'?d:JSON.stringify(d)};
+        if(c.dc&&c.dc.readyState==='open'){try{env.f=P.id;c.dc.send(JSON.stringify(env));return}catch(e){}}P._tx(peer,env)},
+      close(){if(c.dead)return;P._tx(peer,{k:'fin',c:cid,s:++c.sq});P._kill(c)}};P.c[cid]=c;return c}
+  connect(peer,o){const cid=Math.random().toString(36).slice(2,12),meta=o&&o.metadata,c=this._mk(peer,cid,meta);c.init=1;
+    const syn=()=>{if(!c.open&&!c.dead)this._tx(peer,{k:'syn',c:cid,m:meta})};syn();c.r1=setTimeout(syn,1800);c.r2=setTimeout(syn,3800);
+    c.st=setTimeout(()=>{if(!c.open&&!c.dead){c.dead=1;delete this.c[cid];this._em('error',{type:'peer-unavailable',message:peer})}},RSYN);return c}
+  _rx(o){if(!o||this.destroyed||o.f===this.id||!o.f)return;this.ls[o.f]=Date.now();
+    if(o.u){if(this.seen.has(o.u))return;this.seen.add(o.u);this.sq.push(o.u);if(this.sq.length>4000)this.seen.delete(this.sq.shift())}
+    let c=o.c&&this.c[o.c];
+    if(o.k==='syn'){if(c){if(c.peer===o.f&&!c.init)this._tx(o.f,{k:'ack',c:o.c});return}c=this._mk(o.f,o.c,o.m);this._tx(o.f,{k:'ack',c:o.c});
+      const k=o.m&&o.m.k;nlog('entra un collegamento '+(k==='l'?'(stanza)':k==='m'?'(incontro)':k==='s'?'(tribuna)':'')+' da '+String(o.f).slice(0,10));
+      this._em('connection',c);setTimeout(()=>{if(!c.dead){c.open=true;c._e('open')}},0);const E=this.ear[o.c];if(E){delete this.ear[o.c];clearTimeout(E.t);setTimeout(()=>{for(const m of E.q)this._ord(c,m)},0)}return}
+    if(o.k==='ack'){if(c&&!c.open&&!c.dead)this._up(c);return}
+    if(o.k==='d'||o.k==='fin'){if(!c){this._early(o);return}if(!c.open&&!c.dead&&c.init)this._up(c);this._ord(c,o);return}
+    if(o.k==='sig'){if(c&&!c.dead)this._sig(c,o.d);return}
+    if(o.k==='rst'){if(c&&!c.dead){nlog('l\'altro non conosceva più il collegamento: lo chiudo');this._kill(c)}return}}
+  _up(c){c.open=true;clearTimeout(c.st);clearTimeout(c.r1);clearTimeout(c.r2);c._e('open');this._rtc(c)}
+  _early(o){if(o.k==='fin')return;let E=this.ear[o.c];if(!E){E=this.ear[o.c]={q:[],f:o.f};E.t=setTimeout(()=>{if(this.ear[o.c]===E){delete this.ear[o.c];if(!this.destroyed)this._tx(E.f,{k:'rst',c:o.c})}},2500)}if(E.q.length<200)E.q.push(o)}
+  _ord(c,o){if(c.dead||o.s==null||o.s<c.nx||c.bf.has(o.s))return;c.bf.set(o.s,o);this._drain(c)}
+  _drain(c){while(!c.dead&&c.bf.has(c.nx)){const m=c.bf.get(c.nx);c.bf.delete(c.nx);c.nx++;if(m.k==='fin'){this._kill(c);return}c._e('data',m.d)}
+    if(!c.dead&&c.bf.size&&!c.gt)c.gt=setTimeout(()=>{c.gt=0;if(c.dead||!c.bf.size)return;c.nx=Math.min(...c.bf.keys());this._drain(c)},1500)}
+  _kill(c){if(c.dead&&!this.c[c.cid])return;c.dead=1;c.open=false;delete this.c[c.cid];[c.st,c.gt,c.r1,c.r2].forEach(clearTimeout);
+    try{c.dc&&c.dc.close()}catch(e){}try{c.pc&&c.pc.close()}catch(e){}c.dc=null;c.pc=null;c._e('close')}
+  _keep(){if(this.destroyed)return;const n=Date.now(),ps=new Set();for(const k in this.c){const c=this.c[k];if(c.open)ps.add(c.peer)}
+    for(const p of ps)this._tx(p,{k:'kp'});if(document.hidden)return;
+    for(const k in this.c){const c=this.c[k];if(!c.open)continue;if(n-Math.max(this.ls[c.peer]||0,c.t0)>RLIVE){nlog('nessuna notizia da '+String(c.peer).slice(0,10)+' da 35 s: chiudo');this._tx(c.peer,{k:'fin',c:c.cid,s:++c.sq});this._kill(c)}}}
+  destroy(){if(this.destroyed)return;for(const k in this.c)this.c[k].close();this.destroyed=true;this.open=false;MQ.unsub(this.topic,this.fn);MQ.w.delete(this.w);clearInterval(this.kt);clearTimeout(this.et);document.removeEventListener('visibilitychange',this.vis)}
+  /* collegamento diretto per incontri e tribuna (se le reti lo permettono) */
+  _rtc(c){const k=c.metadata&&c.metadata.k;if(!c.init||(k!=='m'&&k!=='s')||typeof RTCPeerConnection==='undefined'||window.__NORTC)return;
+    try{const pc=this._pc(c),dc=pc.createDataChannel('q',{ordered:true});this._dc(c,dc);
+      pc.createOffer().then(x=>pc.setLocalDescription(x)).then(()=>this._tx(c.peer,{k:'sig',c:c.cid,d:{sdp:pc.localDescription}})).catch(()=>{})}catch(e){}}
+  _pc(c){const pc=c.pc=new RTCPeerConnection({iceServers:[{urls:['stun:stun.l.google.com:19302','stun:stun.cloudflare.com:3478']}]});
+    pc.onicecandidate=e=>{if(e.candidate&&!c.dead)this._tx(c.peer,{k:'sig',c:c.cid,d:{ice:e.candidate}})};pc.ondatachannel=e=>this._dc(c,e.channel);
+    pc.onconnectionstatechange=()=>{if(pc.connectionState==='failed'&&c.pc===pc){nlog('diretto non riuscito: l\'incontro passa dai server');try{pc.close()}catch(e){}c.pc=null;c.dc=null}};
+    setTimeout(()=>{if(c.pc===pc&&!c.dc&&!c.dead){nlog('diretto non pronto: l\'incontro passa dai server');try{pc.close()}catch(e){}c.pc=null}},15000);return pc}
+  _dc(c,dc){dc.onopen=()=>{if(c.dead)return;c.dc=dc;nlog('collegamento diretto attivo');c._e('mode','dc')};dc.onclose=()=>{if(c.dc===dc){c.dc=null;c._e('mode','relay')}};
+    dc.onmessage=e=>{try{const o=JSON.parse(e.data);this.ls[c.peer]=Date.now();if(o.k==='d'||o.k==='fin')this._ord(c,o)}catch(x){}}}
+  _sig(c,d){if(!d)return;let pc=c.pc;if(!pc){if(c.init||typeof RTCPeerConnection==='undefined'||window.__NORTC)return;try{pc=this._pc(c)}catch(e){return}}
+    if(d.sdp){pc.setRemoteDescription(d.sdp).then(()=>{if(d.sdp.type==='offer')return pc.createAnswer().then(a=>pc.setLocalDescription(a)).then(()=>this._tx(c.peer,{k:'sig',c:c.cid,d:{sdp:pc.localDescription}}))})
+      .then(()=>{const q=c.iq||[];c.iq=[];for(const i of q)pc.addIceCandidate(i).catch(()=>{})}).catch(()=>{})}
+    else if(d.ice){if(pc.remoteDescription)pc.addIceCandidate(d.ice).catch(()=>{});else(c.iq=c.iq||[]).push(d.ice)}}}
+/* durante l'incontro: se si passa dai server, 15 fotogrammi di stato al secondo invece di 30 (l'ospite fa proseguire da solo i movimenti) */
+function relayC(c){return!!c&&!(c.dc&&c.dc.readyState==='open')}
+function netSlow(){return relayC(NET.conn)||(NET.specs||[]).some(relayC)}
+
+/* ---------- nomi ---------- */
+function myName(){return String(lsGet('qaf_name')||'').trim().slice(0,18)}
+function setName(v){v=String(v||'').replace(/[<>"]/g,'').trim().slice(0,18);if(v)lsSet('qaf_name',v);return v}
+const pNm=p=>p?(p.nm||('Giocatore '+String(p.id).slice(1))):'—';
+/* ---------- avvisi in alto ---------- */
+function netToast(h){let b=document.getElementById('ntoast');if(!b){b=document.createElement('div');b.id='ntoast';document.getElementById('stage').appendChild(b)}
+  const d=document.createElement('div');d.className='nt';d.innerHTML=h;b.appendChild(d);setTimeout(()=>d.classList.add('out'),3600);setTimeout(()=>d.remove(),4200)}
+/* ---------- stato del collegamento ---------- */
+function netDotHtml(){const n=MQ.n();return n?'<span style="color:#5be37d">● collegata</span>':'<span style="color:#ffb347">● mi ricollego…</span>'}
+setInterval(()=>{for(const id of['netDot','netDot2']){const d=document.getElementById(id);if(d)d.innerHTML=netDotHtml()}},1500);
+function netDiag(){let o=document.getElementById('ndiag');if(!o){o=document.createElement('div');o.id='ndiag';document.getElementById('stage').appendChild(o)}
+  const draw=()=>{if(o.style.display==='none')return;const st=LOB.st;
+    const sv=MQ.cs.length?MQ.cs.map(c=>c.host()+': '+(c.ok?'ok':'no')).join(' · '):'non ancora avviati';
+    const lines=['Server: '+sv,'Stanza: '+(LOB.on&&!LOB.local?LOB.code+(LOB.hub?' (la tieni tu)':' (ospite)')+' · gen '+((st&&st.g)|0):'nessuna'),
+      'Io: '+(myName()||'senza nome')+(LOB.me?' · '+LOB.me:'')+' · '+(LOB.peer?LOB.peer.id:'—'),'Giocatori: '+(st&&st.players?st.players.map(p=>pNm(p)+(p.ch?'('+p.ch+')':'')).join(', '):'—'),
+      'Incontro: '+(NET.conn?(relayC(NET.conn)?'via server':'diretto'):'—'),'Versione: v42',''].concat(NLOG.slice(-40).reverse());
+    o.querySelector('pre').textContent=lines.join('\n')};
+  o.innerHTML='<div class="ndb"><h3>Stato del collegamento</h3><pre></pre><div class="acts"><button class="go" data-nd="copy">Copia</button><button class="alt" data-nd="x">Chiudi</button></div></div>';o.style.display='flex';draw();
+  clearInterval(o._t);o._t=setInterval(()=>{if(o.style.display==='none'){clearInterval(o._t);return}draw()},1000);
+  o.onclick=e=>{const b=e.target.closest('[data-nd]');if(!b)return;sfx('ui');if(b.dataset.nd==='x'){o.style.display='none';return}
+    try{navigator.clipboard.writeText(o.querySelector('pre').textContent).then(()=>{b.textContent='COPIATO'})}catch(_){}}}
+
+/* ---------- stanze aperte (annunciate sui server) ---------- */
+const ROOMS={};let ROOMSUB=0;
+function roomsSub(){if(ROOMSUB)return;ROOMSUB=1;MQ.sub(MQP+'rooms/+',(o,t)=>{const k=t.split('/').pop();if(!o||!o.code)delete ROOMS[k];else ROOMS[k]=o;omRooms()})}
+function roomsLive(){const n=Date.now();return Object.values(ROOMS).filter(r=>n-r.t<70000&&n-r.t>-300000).sort((a,b)=>b.t-a.t)}
+setInterval(()=>{if(!LOB.on||!LOB.hub||LOB.local||!LOB.up||!LOB.code||!LOB.st)return;const st=LOB.st,hp=lobP(st.hub||LOB.me),
+    a={code:LOB.code,nm:pNm(hp),ch:hp&&hp.ch||null,n:st.players.length,tour:st.tour?1:0,g:st.g|0},k=JSON.stringify(a),n=Date.now();
+  if(k!==LOB.annK||n-(LOB.annT||0)>20000){LOB.annK=k;LOB.annT=n;a.t=n;MQ.pub(MQP+'rooms/'+LOB.code,a,true)}},1500);
+function roomUnann(code){if(code)MQ.pub(MQP+'rooms/'+code,null,true)}
+
+/* ---------- schermata ONLINE ---------- */
+function onlineMenu(msg){LOB.view='om';roomsSub();
+  $('#s-how').innerHTML='<h2 class="big" style="font-size:32px;margin:0 0 4px">ONLINE</h2>'+
+    '<div class="omn"><label for="omName">Il tuo nome</label><input id="omName" maxlength="18" placeholder="Come ti chiamano gli amici" value="'+esc(myName())+'" autocomplete="off"></div>'+
+    '<p class="score" style="margin:8px 0 4px"><b>Stanze aperte adesso</b> · <span id="netDot2">'+netDotHtml()+'</span></p><div class="lobl" id="omRooms"></div>'+
+    (msg?'<p class="score" style="color:#ffc83d;margin:6px 0 0">'+msg+'</p>':'')+
+    '<div class="acts"><button class="go" data-om="new">CREA UNA STANZA</button><span class="omc"><input id="omCode" maxlength="5" placeholder="CODICE" autocomplete="off" autocapitalize="characters" spellcheck="false"><button class="alt" data-om="code">ENTRA</button></span>'+
+    '<button class="alt" data-om="diag">Stato collegamento</button><button class="alt" data-om="back">Indietro</button></div>'+
+    '<p class="score" style="font-size:12px;margin-top:6px">Se un amico ha già creato la stanza la trovi qui sopra: tocca ENTRA. Creane una nuova solo se non c\'è ancora. Funziona anche con i dati del telefono.</p>';
+  show('s-how');omRooms();if(musWant!=='select')playMusic('select')}
+function omRooms(){const el=document.getElementById('omRooms');if(!el||LOB.on)return;const R=roomsLive();
+  el.innerHTML=R.length?R.map(r=>{const ch=r.ch&&lobR(r.ch);return'<div class="lobr">'+lobFace(ch)+'<b>Stanza di '+esc(r.nm||'?')+'<small class="ok">'+(r.n|0)+((r.n|0)===1?' giocatore':' giocatori')+(r.tour?' · torneo in corso':'')+' · codice '+esc(String(r.code).toUpperCase())+'</small></b><button class="go" data-jr="'+esc(r.code)+'">ENTRA</button></div>'}).join('')
+    :'<div class="lobr"><i class="lf">…</i><b>'+(MQ.up()?'Nessuna stanza aperta':'Mi collego ai server…')+'<small>'+(MQ.up()?'Creane una tu e manda il link nel gruppo.':'Un attimo.')+'</small></b></div>'}
+setInterval(()=>{if(!LOB.on&&$('#s-how').classList.contains('on'))omRooms()},2000);
+function nameNeed(el){sfx('ui');if(!el)return;el.focus();el.classList.remove('shake');void el.offsetWidth;el.classList.add('shake');el.placeholder='Scrivi il tuo nome qui'}
+$('#s-how').addEventListener('click',e=>{const b=e.target.closest('[data-om],[data-jr],[data-ja]');if(!b)return;e.stopPropagation();const d=b.dataset;
+  const ne=$('#omName'),nm=ne?setName(ne.value):myName();
+  if(d.om==='back'){sfx('ui');LOB.view='lob';menu();return}
+  if(d.om==='diag'){sfx('ui');netDiag();return}
+  if(!nm){nameNeed(ne);return}
+  if(d.om==='new'){sfx('go');lobCreate();return}
+  if(d.om==='code'){const ce=$('#omCode'),c=(ce.value||'').trim().toLowerCase().replace(/[^a-z0-9]/g,'');if(c.length<4){sfx('ui');ce.focus();return}sfx('go');lobJoin(c);return}
+  if(d.jr){sfx('go');lobJoin(d.jr);return}
+  if(d.ja){sfx('go');lobJoin(d.ja,LOB.jaRj||null)}},true);
+$('#s-how').addEventListener('keydown',e=>{if(e.key!=='Enter')return;const t=e.target;if(t.id==='omCode'){const b=document.querySelector('[data-om="code"]');b&&b.click()}else if(t.id==='omName'){const b=document.querySelector('[data-ja]');if(b)b.click();else t.blur()}});
+/* chi arriva dal link senza nome: prima il nome */
+function joinAsk(code,rj){if(myName()){lobJoin(code,rj);return}LOB.view='om';LOB.jaRj=rj||null;
+  $('#s-how').innerHTML='<p class="eyebrow">Ti hanno invitato</p><h2 class="big" style="font-size:32px;margin:0 0 6px">STANZA '+esc(String(code).toUpperCase())+'</h2>'+
+    '<div class="omn"><label for="omName">Come ti chiami?</label><input id="omName" maxlength="18" placeholder="Il nome che vedranno gli amici" autocomplete="off"></div>'+
+    '<div class="acts"><button class="go" data-ja="'+esc(code)+'">ENTRA</button><button class="alt" data-om="back">Annulla</button></div>';show('s-how');setTimeout(()=>{const i=$('#omName');i&&i.focus()},300)}
+
+/* ---------- intestazione della stanza: chi l'ha creata lo capisce subito ---------- */
+function lobHead(){const st=LOB.st,hp=st&&lobP(st.hub||'p1'),cd=' · codice <b class="rcode">'+esc(String(LOB.code).toUpperCase())+'</b> · <span id="netDot">'+netDotHtml()+'</span></p>';
+  if(LOB.hub)return'<h2 class="big" style="font-size:28px;margin:0">LA TUA STANZA</h2><p class="score" style="margin:0 0 6px">'+((st&&st.g)?'Ora la tieni tu':'L\'hai creata tu')+cd;
+  return'<h2 class="big" style="font-size:28px;margin:0">STANZA DI '+esc(pNm(hp).toUpperCase())+'</h2><p class="score" style="margin:0 0 6px">Sei dentro'+cd}
+
+/* ---------- chi entra e chi esce ---------- */
+{const lr=lobReset;lobReset=function(){const r=lr.apply(this,arguments);LOB.pv=null;LOB.annK='';LOB.annT=0;LOB.hw0=0;return r}}
+{const ls=lobSync;lobSync=function(){const r=ls.apply(this,arguments);try{const st=LOB.st;if(LOB.on&&!LOB.local&&st&&st.players){const now=new Map(st.players.map(p=>[p.id,p])),pv=LOB.pv;
+    if(pv){for(const[id,p]of now)if(!pv.has(id)&&id!==LOB.me){netToast('<b>'+esc(pNm(p))+'</b> è entrato nella stanza');try{sfx('coin')}catch(e){}nlog(pNm(p)+' è entrato')}
+      for(const[id,p]of pv)if(!now.has(id)&&id!==LOB.me){netToast(esc(pNm(p))+' è uscito');nlog(pNm(p)+' è uscito')}}LOB.pv=now}}catch(e){}return r}}
+/* chiudendo la stanza (se nessuno la prende in mano) sparisce dall'elenco */
+{const lc=lobClose;lobClose=function(){try{if(LOB.on&&LOB.hub&&!LOB.local&&!Object.keys(LOB.cs||{}).length)roomUnann(LOB.code)}catch(e){}return lc.apply(this,arguments)}}
+
+/* ---------- chi tiene la stanza esce un momento (per esempio va su WhatsApp a mandare il link):
+   gli altri lo aspettano fino a due minuti e mezzo invece di prendersi la stanza dopo 9 secondi ---------- */
+const HWAIT=150000;
+function hubWait(g,fail){LOB.hw0=Date.now();const loop=()=>{if(!LOB.on||!LOB.mig)return;
+    roomProbe([g],8000,1,c=>{if(!LOB.on||!LOB.mig){try{c&&c.close()}catch(e){}return}if(c){LOB.hw0=0;nlog('chi tiene la stanza è tornato');roomUse(c);return}
+      if(Date.now()-LOB.hw0<HWAIT)loop();else{LOB.hw0=0;nlog('chi tiene la stanza non torna: passo di mano');fail()}})};
+  nlog('chi tiene la stanza non risponde: lo aspetto');loop()}
+setInterval(()=>{if(!LOB.on||!LOB.mig||!LOB.hw0)return;const st=LOB.st,hp=st&&lobP(st.hub||'p1'),s=Math.max(0,Math.ceil((HWAIT-(Date.now()-LOB.hw0))/1000));
+  migBanner(1,'📡 '+pNm(hp)+', che tiene la stanza, è uscito dal gioco: lo aspettiamo ('+Math.floor(s/60)+':'+String(s%60).padStart(2,'0')+'). Appena torna si riparte da soli.')},1000);
+{const rl=roomUse;roomUse=function(c){const r=rl.apply(this,arguments);nlog('dentro la stanza '+LOB.code);return r}}
+
+/* ---------- stile ---------- */
+{const css=document.createElement('style');css.textContent=
+ '.omn{display:flex;align-items:center;gap:10px;justify-content:center;margin:4px 0}.omn label{font-size:14px;opacity:.85}'+
+ '.omn input,.omc input{font:inherit;font-size:16px;padding:8px 12px;border-radius:12px;border:2px solid #3a4a54;background:#0d1519;color:#fff;min-width:200px;outline:none}'+
+ '.omn input:focus,.omc input:focus{border-color:#ffc83d}.omc{display:inline-flex;gap:6px;align-items:center}.omc input{min-width:0;width:110px;text-transform:uppercase;letter-spacing:3px;text-align:center}'+
+ '.shake{animation:omsh .45s}@keyframes omsh{0%,100%{transform:none}20%{transform:translateX(-8px)}40%{transform:translateX(8px)}60%{transform:translateX(-5px)}80%{transform:translateX(5px)}}'+
+ '.rcode{font-size:22px;letter-spacing:3px;color:#ffc83d}'+
+ '#ntoast{position:absolute;top:10px;right:12px;z-index:40;display:flex;flex-direction:column;gap:6px;pointer-events:none;align-items:flex-end}'+
+ '#ntoast .nt{background:rgba(10,18,22,.94);border:2px solid #ffc83d;color:#fff;padding:8px 16px;border-radius:14px;font-size:15px;box-shadow:0 6px 20px rgba(0,0,0,.5);animation:ntin .3s ease-out;transition:opacity .5s,transform .5s}'+
+ '#ntoast .nt.out{opacity:0;transform:translateY(-10px)}@keyframes ntin{from{opacity:0;transform:translateY(-14px)}}'+
+ '#ndiag{position:absolute;inset:0;z-index:60;background:rgba(0,0,0,.7);display:none;align-items:center;justify-content:center}'+
+ '#ndiag .ndb{background:#0d1519;border:2px solid #3a4a54;border-radius:16px;padding:12px 16px;width:min(760px,92%);max-height:88%;display:flex;flex-direction:column}'+
+ '#ndiag h3{margin:0 0 6px;font-size:18px}#ndiag pre{flex:1;overflow:auto;margin:0;font-size:11px;line-height:1.35;white-space:pre-wrap;color:#cfe;background:#060b0d;border-radius:10px;padding:8px;min-height:120px}';
+ document.head.appendChild(css)}
+/* stanza più compatta: con gli amici dentro contano i nomi, non le istruzioni */
+{const ld=lobDraw;lobDraw=function(){const r=ld.apply(this,arguments);try{const st=LOB.st;if(LOB.on&&!LOB.local&&LOB.up&&st&&st.players){const el=$('#s-how'),n=st.players.length;
+    if(n>=2){const hs=el.querySelector('.hsteps');if(hs)hs.remove()}const l=el.querySelector('.lobl');if(l&&n>=3)l.classList.add('lobl2');
+    const q=el.querySelector('.quote');if(q&&n>=2)q.classList.add('lnk2');if(n>=2){const ft=el.querySelector('.acts+.score');if(ft)ft.remove()}
+    if(l)requestAnimationFrame(()=>{try{const a=el.querySelector('.acts');if(!a)return;const lt=l.getBoundingClientRect().top,at=a.getBoundingClientRect().top,sc=(l.getBoundingClientRect().height/l.offsetHeight)||1,h=(at-lt)/sc-8;if(h>60)l.style.maxHeight=Math.min(h,320)+'px'}catch(e){}})}}catch(e){}return r}}
+{const css=document.createElement('style');css.textContent='.lobl.lobl2{grid-template-columns:1fr 1fr;width:880px;max-height:156px}.lobl.lobl2 .lobr{padding:4px 8px}.lobl.lobl2 .lobr b{font-size:14px}'+
+  '.quote.lnk2{font-size:11px!important;padding:4px 10px!important;margin:0 0 6px!important;opacity:.8}';document.head.appendChild(css)}
 
 menu();requestAnimationFrame(loop);
 </script>
