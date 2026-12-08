@@ -1727,7 +1727,7 @@ function hubOn(m,pid,c){const st=LOB.st,t=m.t;
   else if(t==='cpuhost'){const T=st.tour,mm=T&&T.phase==='turno'&&m.r===T.r&&T.rounds[m.r][m.i];if(!mm||!mm.cpu||mm.w!=null||p.busy)return;const old=st.live.find(l=>l.T&&l.T.r===m.r&&l.T.i===m.i);
     if(old){hubSend(pid,{t:'watch',mid:old.id});return}const mid=++st.n,lv={id:mid,a:pid,b:null,host:p.peer,p:[T.slots[mm.a].ch,T.slots[mm.b].ch],T:{r:m.r,i:m.i,q:mm.q},cpu:1};st.live.push(lv);p.busy=mid;mm.live=1;
     hubSend(pid,{t:'go',mid,role:'cpu',host:p.peer,p:lv.p,st:Math.random()*5|0,tour:1,lvl:2,q:mm.q,opp:''});hubCast()}
-  else if(t==='bye')hubDrop(pid)}
+  else if(t==='bye')hubDrop(pid,LOB.st.tour&&LOB.st.tour.phase!=='fine'?1:0)}
 function hubMatch(a,b,T,cpu){const st=LOB.st,mid=++st.n,stg=Math.random()*5|0,lv={id:mid,a:a.id,b:b?b.id:null,host:a.peer,p:[a.ch,b?b.ch:cpu.ch],T:T||null};st.live.push(lv);a.busy=mid;if(b)b.busy=mid;
   const base={t:'go',mid,host:a.peer,p:lv.p,st:stg,tour:T?1:0,q:T?(T.flip?1-T.q:T.q):.5};
   if(b){hubSend(a.id,Object.assign({role:'host',opp:lobName(b)},base));hubSend(b.id,Object.assign({role:'guest',opp:lobName(a)},base))}
@@ -3912,7 +3912,7 @@ const HBTO=9000,rndTok=()=>Math.random().toString(36).slice(2,10)+Math.random().
 function roomGet(){try{const r=JSON.parse(lsGet(RKEY())||'null');return r&&r.code&&r.tok?r:null}catch(e){return null}}
 function roomForget(){try{localStorage.removeItem(RKEY())}catch(e){}}
 setInterval(()=>{if(!LOB.on||LOB.local||!LOB.code||!LOB.me||!LOB.tok||!LOB.st)return;
-  try{lsSet(RKEY(),JSON.stringify({code:LOB.code,me:LOB.me,tok:LOB.tok,g:LOB.st.g|0,t:Date.now(),sv:LOB.sva?SV:null,bets:LOB.sva?LOB.bets:null}))}catch(e){}},2000);
+  try{lsSet(RKEY(),JSON.stringify({code:LOB.code,me:LOB.me,tok:LOB.tok,g:LOB.st.g|0,t:Date.now(),sv:LOB.sva?SV:null,bets:LOB.sva?LOB.bets:null,hs:LOB.hub&&LOB.st.tour&&LOB.st.tour.phase!=='fine'?LOB.st:null}))}catch(e){}},2000);
 function migBanner(on,txt){let b=document.getElementById('migB');if(!b){if(!on)return;b=document.createElement('div');b.id='migB';document.getElementById('stage').appendChild(b)}
   b.style.display=on?'block':'none';if(on)b.textContent=txt||'📡 Chi tiene la stanza non risponde: ci riorganizziamo, il torneo continua…'}
 /* collegamenti verso un centralino: rispondono «pong» con il loro numero; si tiene quello col numero più alto */
@@ -3964,11 +3964,11 @@ setInterval(()=>{if(!LOB.on||LOB.local)return;
 {let hidT=0;document.addEventListener('visibilitychange',()=>{if(document.hidden){hidT=Date.now();return}if(!LOB.on||LOB.local)return;
   if(!LOB.hub)LOB.hbT=Date.now();else if(Date.now()-hidT>3000){LOB.prT=Date.now();hubProbe()}})}
 {const h1=hubOn;hubOn=function(m,pid,c){if(window.__DEAF)return;if(m&&m.t==='ping'){try{c&&c.send(JSON.stringify({t:'pong',g:LOB.st.g|0}))}catch(e){}return}
-   if(m&&m.t==='hello'){if(c)hubHello(m,c);return}if(m&&m.t==='bye'){hubDrop(pid);return}return h1.apply(this,arguments)};
+   if(m&&m.t==='hello'){if(c)hubHello(m,c);return}if(m&&m.t==='bye'){hubDrop(pid,LOB.st.tour&&LOB.st.tour.phase!=='fine'?1:0);return}return h1.apply(this,arguments)};
  const lo1=lobOn;lobOn=function(m){if(m&&m.t==='handover'){LOB.hoff=1;lobLost();return}if(m&&m.t==='you'&&m.tok)LOB.tok=m.tok;const r=lo1.apply(this,arguments);
    if(m&&m.t==='you'&&LOB.q.length&&LOB.hc){const q=LOB.q.splice(0);for(const x of q)try{LOB.hc.send(JSON.stringify(x))}catch(e){}}return r};
  const ls1=lobSync;lobSync=function(){const r=ls1.apply(this,arguments);if(LOB.rj&&LOB.rj.sv&&LOB.sva){SV=LOB.rj.sv;LOB.bets=LOB.rj.bets||[];LOB.rj.sv=null;lobDraw2()}return r};
- const lc1=lobClose;lobClose=function(){const hp=LOB.hp;if(LOB.on&&!LOB.local)roomForget();migBanner(0);const r=lc1.apply(this,arguments);setTimeout(()=>{try{hp&&hp.destroy()}catch(e){}},300);return r};
+ const lc1=lobClose;lobClose=function(){const hp=LOB.hp;if(LOB.on&&!LOB.local&&!(LOB.st&&LOB.st.tour&&LOB.st.tour.phase!=='fine'))roomForget();migBanner(0);const r=lc1.apply(this,arguments);setTimeout(()=>{try{hp&&hp.destroy()}catch(e){}},300);return r};
  const mn1=menu;menu=function(){const r=mn1.apply(this,arguments);try{if(!LOB.on){const rm=roomGet(),net=document.querySelector('#s-menu [data-go="net"]');
      if(rm&&Date.now()-rm.t<8*3600e3&&net&&!document.querySelector('#s-menu [data-rj]'))net.insertAdjacentHTML('beforebegin','<button class="bub rjb" data-rj="1"><strong>↩ Rientra nella stanza '+esc(rm.code)+'</strong><span>Eri in '+(rm.sv?'un torneo':'una stanza')+' online: riprendi il tuo posto</span></button>')}}catch(e){}return r};
  document.getElementById('s-menu').addEventListener('click',e=>{const b=e.target.closest('[data-rj]');if(!b)return;e.stopPropagation();sfx('go');const rm=roomGet();if(rm)lobJoin(rm.code,rm)},true)}
@@ -5716,6 +5716,58 @@ setInterval(()=>{if(!LOB.on||!LOB.mig||!LOB.hw0)return;const st=LOB.st,hp=st&&lo
     if(l)requestAnimationFrame(()=>{try{const a=el.querySelector('.acts');if(!a)return;const lt=l.getBoundingClientRect().top,at=a.getBoundingClientRect().top,sc=(l.getBoundingClientRect().height/l.offsetHeight)||1,h=(at-lt)/sc-8;if(h>60)l.style.maxHeight=Math.min(h,320)+'px'}catch(e){}})}}catch(e){}return r}}
 {const css=document.createElement('style');css.textContent='.lobl.lobl2{grid-template-columns:1fr 1fr;width:880px;max-height:156px}.lobl.lobl2 .lobr{padding:4px 8px}.lobl.lobl2 .lobr b{font-size:14px}'+
   '.quote.lnk2{font-size:11px!important;padding:4px 10px!important;margin:0 0 6px!important;opacity:.8}';document.head.appendChild(css)}
+
+/* =====================================================================
+   v44 — IL TORNEO RESTA SALVATO (solo 2D)
+   Torneo da soli: ogni due secondi (e a ogni cambiamento) il telefono si salva tabellone, monete, oggetti e scommesse del torneo.
+   Se esci (dal menu, dalla pausa o chiudendo l'app) dal menu compare «Riprendi il torneo»; anche toccando «Torneo» ti chiede
+   se riprendere quello a metà o cominciarne uno nuovo. L'incontro lasciato a metà si rigioca da capo. A torneo finito il
+   salvataggio sparisce.
+   Torneo online: chi esce durante il torneo non perde più il posto (resta «assente» col suo posto nel tabellone) e dal menu
+   «Rientra nella stanza» lo riprende. Chi teneva la stanza si salva anche lo stato del torneo: se rientra e la stanza non c'è
+   più (tutti usciti o telefono spento), la riapre lui con lo stesso codice e chi rientra ritrova il suo posto.
+   ===================================================================== */
+const LTKEY='qaf_ltour';
+function ltGet(){try{const o=JSON.parse(lsGet(LTKEY)||'null');return o&&o.st&&o.st.tour&&o.st.tour.slots?o:null}catch(e){return null}}
+function ltForget(){try{localStorage.removeItem(LTKEY)}catch(e){}}
+function ltSave(){if(!LOB.on||!LOB.local||!LOB.st)return;const T=LOB.st.tour;if(!T)return;if(T.phase==='fine'){ltForget();return}
+  try{lsSet(LTKEY,JSON.stringify({v:1,t:Date.now(),st:LOB.st,sv:LOB.sva?SV:null,bets:LOB.bets||[]}))}catch(e){}}
+setInterval(ltSave,2000);
+{const hc=hubCast;hubCast=function(){const r=hc.apply(this,arguments);try{ltSave()}catch(e){}return r}}
+/* incontri lasciati a metà: tornano da giocare (o li chiude il computer se non c'è nessuno dei due) */
+function tourRelaunch(st){const T=st.tour;st.live=[];for(const p of st.players)p.busy=0;if(!T)return;
+  for(const R of T.rounds)for(const m of R)if(m.w==null)m.live=0;if(T.phase!=='turno')return;
+  const r=T.r,R=T.rounds[r];if(R.every(m=>m.w==null)){T.phase='pausa';T.gr=0;return}
+  R.forEach((m,i)=>{if(m.w!=null)return;const A=T.slots[m.a],B=T.slots[m.b],pa=A.pid&&lobP(A.pid),pb=B.pid&&lobP(B.pid),lvl=tourLvl(T,r);
+    if(!pa&&!pb){m.cpu=1;return}m.cpu=0;m.live=1;
+    if(pa&&pb)hubMatch(pa,pb,{r,i,q:m.q});else if(pa)hubMatch(pa,null,{r,i,q:m.q},{ch:B.ch,lvl});else hubMatch(pb,null,{r,i,flip:1,q:m.q},{ch:A.ch,lvl})})}
+function ltDesc(o){const T=o.st.tour,me=o.st.players[0],ch=me&&me.ch&&lobR(me.ch),n=T.slots.length,mine=T.slots.findIndex(s=>s.pid==='p1');
+  let out=false;for(const R of T.rounds)for(const m of R)if(m.w!=null&&((m.a===mine&&m.w===1)||(m.b===mine&&m.w===0)))out=true;
+  return(ch?ch.name+' · ':'')+'torneo a '+n+' · turno '+(T.r+1)+(out?' · sei fuori, guardi dalla tribuna':'')+(o.sv?' · '+(o.sv.coins|0)+' monete':'')}
+function ltResume(){const o=ltGet();if(!o)return;if(LOB.on)lobClose();lobReset();LOB.on=1;LOB.hub=1;LOB.local=1;LOB.up=1;LOB.me='p1';
+  const st=o.st;LOB.st=st;LOB.sva=SV;SV=o.sv||{coins:5,ar:0,wp:0,pot:0,drink:0,stone:0};LOB.bets=o.bets||[];LOB.rk=st.tour.r;LOB.recap=null;LOB.sel=null;LOB.outSeen=0;
+  LOB.tick=setInterval(hubTick,1500);flow={mode:'lob',step:0,p1:null,p2:null,cur:ROSTER[0]};G=null;cityOpen();tourRelaunch(st);lobSync();ltSave();netToast('Torneo ripreso: turno '+(st.tour.r+1))}
+function ltAsk(){const o=ltGet();if(!o){lobLocal();return}
+  $('#s-how').innerHTML='<p class="eyebrow">Torneo da soli</p><h2 class="big" style="font-size:32px;margin:0 0 6px">HAI UN TORNEO A METÀ</h2><p class="score">'+esc(ltDesc(o))+'</p>'+
+    '<div class="acts"><button class="go" data-lt="go">RIPRENDI</button><button class="alt" data-lt="new">Torneo nuovo (quello a metà si perde)</button><button class="alt" data-lt="back">Indietro</button></div>';show('s-how')}
+$('#s-how').addEventListener('click',e=>{const b=e.target.closest('[data-lt]');if(!b)return;e.stopPropagation();sfx('ui');const k=b.dataset.lt;
+  if(k==='go')ltResume();else if(k==='new'){ltForget();lobLocal()}else menu()},true);
+{const mn=menu;menu=function(){const r=mn.apply(this,arguments);try{if(!LOB.on){const o=ltGet(),tb=document.querySelector('#s-menu [data-go="tour"]');
+      if(o&&tb&&!document.querySelector('#s-menu [data-lt]'))tb.insertAdjacentHTML('beforebegin','<button class="bub rjb" data-lt="go"><strong>↩ Riprendi il torneo</strong><span>'+esc(ltDesc(o))+'</span></button>')}}catch(e){}return r}}
+document.getElementById('s-menu').addEventListener('click',e=>{const b=e.target.closest('[data-lt],[data-go="tour"]');if(!b)return;
+  if(b.dataset.lt){e.stopPropagation();sfx('go');ltResume();return}if(ltGet()){e.stopPropagation();sfx('ui');ltAsk()}},true);
+
+/* ---------- online ---------- */
+/* chi tiene la stanza riapre la stanza dal suo salvataggio se rientrando non la trova più */
+function lobRestore(rj){const st=JSON.parse(JSON.stringify(rj.hs)),code=rj.code,me=rj.me;nlog('la stanza non c\'è più: la riapro dal salvataggio');
+  const keepSv=rj.sv,keepB=rj.bets;lobClose();lobReset();LOB.on=1;LOB.hub=1;LOB.me=me;LOB.tok=rj.tok;LOB.code=code;
+  st.away=st.away||[];st.players=st.players.filter(p=>{if(p.id===me)return true;if(p.tok&&!st.away.some(a=>a.tok===p.tok))st.away.push({id:p.id,tok:p.tok,ch:p.ch});
+    if(st.tour)for(const s of st.tour.slots)if(s.pid===p.id){s.pid=null;s.was=p.id}return false});
+  st.hub=me;const pid=hid(st.g|0),mp=st.players.find(p=>p.id===me);if(mp){mp.peer=pid;mp.nm=myName()||mp.nm}
+  LOB.st=st;if(st.tour){LOB.sva=SV;SV=keepSv||{coins:5,ar:0,wp:0,pot:0,drink:0,stone:0};LOB.bets=keepB||[];LOB.rk=st.tour.r}tourRelaunch(st);
+  LOB.tick=setInterval(hubTick,1500);lobDraw();
+  lobPeer(pid).then(p=>{if(!LOB.on||LOB.code!==code)return;LOB.peer=p;p.on('connection',lobIncoming);p.on('open',()=>{LOB.up=1;hubCast();netToast('Stanza <b>'+esc(code.toUpperCase())+'</b> riaperta: chi tocca «Rientra» ritrova il suo posto')})})}
+{const jl=joinLoop;joinLoop=function(code,rj,gs,n){if(rj&&rj.hs&&rj.code===code&&n>=1&&LOB.on&&!LOB.up&&LOB.code===code){lobRestore(rj);return}return jl.apply(this,arguments)}}
 
 menu();requestAnimationFrame(loop);
 </script>
