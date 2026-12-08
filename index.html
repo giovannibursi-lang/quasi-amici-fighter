@@ -5433,12 +5433,20 @@ function padInit(){const T=$('#touch');if(!T||T.dataset.pad)return;T.dataset.pad
     '.evfig{display:block;line-height:0}.evfig img{height:64px;width:auto;filter:drop-shadow(0 4px 4px rgba(0,0,0,.55))}.evfig.pair img{height:66px}';document.head.appendChild(st);
   const L=document.createElement('div');L.id='padL';T.appendChild(L);const Rz=document.createElement('div');Rz.id='padR';T.insertBefore(Rz,T.firstChild);
   const B=a=>T.querySelector('button[data-a="'+a+'"]'),held=new Map(),rh=new Map(),ctr=r=>[r.left+r.width/2,r.top+r.height/2];
-  const dirs=e=>{const l=B('l'),r=B('r'),u=B('u'),d=B('d'),S=new Set();if(!l||!r||!u||!d)return S;const bl=l.getBoundingClientRect(),br=r.getBoundingClientRect(),bu=u.getBoundingClientRect(),bd=d.getBoundingClientRect();
-    const cx=(ctr(bl)[0]+ctr(br)[0])/2,cy=(ctr(bu)[1]+ctr(bd)[1])/2,dx=e.clientX-cx,dy=e.clientY-cy;if(Math.hypot(dx,dy)<bl.width*.22)return S;
-    const a=Math.atan2(dy,dx)*180/Math.PI;if(a>-30&&a<=30)S.add('r');else if(a>-62&&a<=-30){S.add('r');S.add('u')}else if(a>-118&&a<=-62)S.add('u');else if(a>-150&&a<=-118){S.add('l');S.add('u')}else if(a>150||a<=-150)S.add('l');else S.add('d');return S};
+  /* v43: conta il tasto più vicino al dito (misurato sul suo raggio), non lo spicchio attorno al centro della croce:
+     prima premendo ◀ o ▶ un po' in basso partiva PARA. Salto in diagonale solo tra ◀/▶ e SALTA; un po' di isteresi
+     mentre il dito scivola, così sul confine non saltella da un tasto all'altro */
+  const dirs=(e,prev)=>{const S=new Set(),bs={};for(const a of['l','r','u','d']){const b=B(a);if(!b)return S;const r=b.getBoundingClientRect();if(!r.width)return S;bs[a]=[r.left+r.width/2,r.top+r.height/2,r.width/2]}
+    const dd={};for(const a in bs)dd[a]=Math.hypot(e.clientX-bs[a][0],e.clientY-bs[a][1])/bs[a][2];
+    let best='l';for(const a in dd)if(dd[a]<dd[best])best=a;if(dd[best]>2.6)return S;
+    const pa=prev&&prev.size?[...prev].find(a=>a!=='u'||prev.size===1):null;if(pa&&pa!==best&&dd[pa]<dd[best]*1.15&&dd[pa]<1.7)best=pa;
+    S.add(best);
+    if(best==='l'||best==='r'){if(e.clientY<bs[best][1]-bs[best][2]*.35&&dd.u<dd[best]*1.35)S.add('u')}
+    else if(best==='u'){const s=dd.l<dd.r?'l':'r';if(dd[s]<dd.u*1.35&&Math.abs(e.clientX-bs.u[0])>bs.u[2]*.45)S.add(s)}
+    return S};window.__padDirs=dirs;
   const apply=(id,S)=>{const old=held.get(id)||new Set();for(const a of old)if(!S.has(a)){act(0,a,false);const b=B(a);if(b)b.classList.remove('dn')}for(const a of S)if(!old.has(a)){act(0,a,true);const b=B(a);if(b)b.classList.add('dn')}held.set(id,S)};
-  L.addEventListener('pointerdown',e=>{e.preventDefault();try{L.setPointerCapture(e.pointerId)}catch(_){}apply(e.pointerId,dirs(e))});
-  L.addEventListener('pointermove',e=>{if(held.has(e.pointerId))apply(e.pointerId,dirs(e))});
+  L.addEventListener('pointerdown',e=>{e.preventDefault();try{L.setPointerCapture(e.pointerId)}catch(_){}apply(e.pointerId,dirs(e,null))});
+  L.addEventListener('pointermove',e=>{if(held.has(e.pointerId))apply(e.pointerId,dirs(e,held.get(e.pointerId)))});
   const up=e=>{if(!held.has(e.pointerId))return;apply(e.pointerId,new Set());held.delete(e.pointerId)};L.addEventListener('pointerup',up);L.addEventListener('pointercancel',up);L.addEventListener('lostpointercapture',up);
   Rz.addEventListener('pointerdown',e=>{e.preventDefault();let best=null,bd=1e9;T.querySelectorAll('button').forEach(b=>{const a=b.dataset.a;if(!a||['l','r','u','d'].includes(a))return;const r=b.getBoundingClientRect();if(!r.width||b.style.display==='none')return;
       const c=ctr(r),dd=Math.hypot(e.clientX-c[0],e.clientY-c[1])-r.width/2;if(dd<bd){bd=dd;best=b}});
