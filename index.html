@@ -5828,6 +5828,102 @@ $('#s-how').addEventListener('click',e=>{const b=e.target.closest('[data-l="howa
 /* codici senza lettere che si confondono a voce o a occhio (niente 0 O 1 I L) */
 function roomCode(){const A='abcdefghjkmnpqrstuvwxyz23456789';let c='';for(let i=0;i<5;i++)c+=A[Math.random()*A.length|0];return c}
 
+/* =====================================================================
+   v46 — ONLINE PIÙ SEMPLICE E PIÙ FLUIDO (solo 2D)
+   Stanza: niente istruzioni lunghe, niente link in chiaro, un solo tasto TORNEO (con le opzioni in un pannello).
+   Sfide: la sfida arriva come finestra grande con il conto alla rovescia (anche mentre scegli il lottatore);
+   chi sfida vede «Hai sfidato X…» con Annulla; dopo 20 secondi senza risposta la sfida decade da sola.
+   Partita: chi non fa da «casa» riceve gli stati a ritmo costante (piccolo cuscinetto contro i ritardi della rete)
+   e i lottatori scivolano verso la posizione giusta invece di saltare.
+   ===================================================================== */
+const CHALT=20000;
+/* ---------- stanza più pulita ---------- */
+{const ld=lobDraw;lobDraw=function(){const r=ld.apply(this,arguments);try{if(LOB.on&&!LOB.local&&LOB.up&&LOB.st&&LOB.view==='lob'&&!(LOB.st.tour)){const el=$('#s-how'),st=LOB.st,me=lobMe();
+    el.querySelectorAll('.hsteps,.quote,.lobask:not(.out)').forEach(x=>x.remove());if(fsApp())el.querySelectorAll('[data-l="howapp"]').forEach(x=>x.remove());
+    const ft=el.querySelector('.acts+.score');if(ft)ft.remove();
+    if(LOB.hub){el.querySelectorAll('.acts [data-l="tour"],.acts [data-l="gir"],.acts [data-l="cpuo"]').forEach(x=>x.remove());
+      const q=el.querySelector('.acts [data-l="quit"]');if(q)q.insertAdjacentHTML('beforebegin','<button class="go" data-tp="1">TORNEO</button>')}
+    /* sfida mandata: chi, quanto manca, Annulla. Intanto niente altre sfide */
+    if(LOB.sent){el.querySelectorAll('[data-c]').forEach(b=>{if(b.dataset.c===LOB.sent.to){b.textContent='IN ATTESA…';b.className='alt';b.disabled=true}else b.remove()});
+      const a=el.querySelector('.acts');if(a&&!el.querySelector('.lobask.out'))a.insertAdjacentHTML('beforebegin','<div class="lobask out"><b>Hai sfidato '+esc(pNm(lobP(LOB.sent.to)))+'…</b><span class="sentT"></span><button class="alt" data-uc="1">Annulla</button></div>');
+      el.querySelectorAll('p.score').forEach(p=>{if(/Sfida mandata/.test(p.textContent))p.remove()})}
+    if(LOB.tp&&LOB.hub)el.insertAdjacentHTML('beforeend',tourPanel());
+    sentTick()}}catch(e){console.error(e)}return r}}
+function tourPanel(){const st=LOB.st,me=lobMe(),picked=st.players.filter(p=>p.ch).length;
+  const why=st.live.length?'Aspetta che finiscano gli incontri in corso.':!(me&&me.ch)&&!LOB.cpuo?'Prima scegli il tuo lottatore.':'';
+  const dis=n=>why||(LOB.gir&&n<8)||(!LOB.cpuo&&picked>n);
+  return'<div class="tpan"><div class="tpb"><h3>TORNEO</h3><p class="score" style="margin:0 0 8px">Entrano tutti quelli che hanno scelto il lottatore ('+picked+'). I posti vuoti li prende il computer.</p>'+
+    '<div class="acts">'+[4,8,16].map(n=>'<button class="go" data-l="tour" data-n="'+n+'"'+(dis(n)?' disabled':'')+'>A '+n+'</button>').join('')+'</div>'+
+    '<div class="acts">'+girBtn()+'<button class="alt'+(LOB.cpuo?' on':'')+'" data-l="cpuo">'+(LOB.cpuo?'✓ Solo computer: voi guardate e scommettete':'Solo computer (voi guardate)')+'</button></div>'+
+    (why?'<p class="score" style="color:#ffc83d;margin:6px 0 0">'+why+'</p>':'')+'<div class="acts"><button class="alt" data-tp="0">Chiudi</button></div></div></div>'}
+$('#s-how').addEventListener('click',e=>{const b=e.target.closest('[data-tp],[data-uc],[data-c]');if(!b||!LOB.on)return;
+  if(b.dataset.tp!==undefined){e.stopPropagation();sfx('ui');LOB.tp=b.dataset.tp==='1';lobDraw();return}
+  if(b.dataset.uc){e.stopPropagation();sfx('ui');chalCancel();return}
+  if(b.dataset.c){LOB.sent={to:b.dataset.c,t:Date.now()}}},true);
+/* il pannello del torneo si chiude da solo quando il torneo parte o se cambia qualcosa */
+{const ls=lobSync;lobSync=function(){if(LOB.st&&LOB.st.tour)LOB.tp=false;return ls.apply(this,arguments)}}
+function chalCancel(silent){const s=LOB.sent;if(!s)return;LOB.sent=null;try{lobAct({t:'unchal',to:s.to})}catch(e){}if(!silent)lobDraw()}
+function sentTick(){const s=LOB.sent;if(!s)return;const left=Math.ceil((CHALT-(Date.now()-s.t))/1000),el=document.querySelector('#s-how .sentT');
+  if(left<=0){const p=lobP(s.to);chalCancel(1);netToast(esc(pNm(p))+' non ha risposto');lobDraw();return}if(el)el.textContent=' '+left+' s '}
+setInterval(sentTick,500);
+
+/* ---------- sfida in arrivo: finestra grande ---------- */
+function chalModal(){let m=document.getElementById('chalM');const from=LOB.ask;if(!from||!LOB.on){if(m)m.style.display='none';return}
+  if(!m){m=document.createElement('div');m.id='chalM';document.getElementById('stage').appendChild(m);
+    m.addEventListener('click',e=>{const b=e.target.closest('[data-cm]');if(!b)return;e.stopPropagation();const f=LOB.ask;LOB.ask=null;m.style.display='none';
+      if(b.dataset.cm==='y'){sfx('go');lobAct({t:'acc',from:f});if(!$('#s-how').classList.contains('on')&&!LOB.st.tour)lobDraw()}else{sfx('ui');lobAct({t:'no',to:f});if($('#s-how').classList.contains('on'))lobDraw()}})}
+  const p=lobP(from),ch=p&&p.ch&&lobR(p.ch);
+  m.innerHTML='<div class="cmb">'+lobFace(ch)+'<h3>'+esc(pNm(p).toUpperCase())+' TI SFIDA!</h3><p class="score">'+(ch?'con <b style="color:'+ch.color+'">'+esc(ch.name)+'</b>':'')+'</p><div class="cmbar"><i></i></div>'+
+    '<div class="acts"><button class="go" data-cm="y">ACCETTO</button><button class="alt" data-cm="n">No, adesso no</button></div></div>';
+  m.style.display='flex';const bar=m.querySelector('.cmbar i');bar.style.transition='none';bar.style.width='100%';requestAnimationFrame(()=>requestAnimationFrame(()=>{bar.style.transition='width '+((CHALT-(Date.now()-LOB.askT))/1000)+'s linear';bar.style.width='0%'}))}
+setInterval(()=>{if(LOB.ask&&LOB.askT&&Date.now()-LOB.askT>CHALT){const f=LOB.ask;LOB.ask=null;try{lobAct({t:'no',to:f})}catch(e){}chalModal();if($('#s-how').classList.contains('on'))lobDraw()}
+  else if(!LOB.ask){const m=document.getElementById('chalM');if(m&&m.style.display!=='none')m.style.display='none'}},500);
+{const lo=lobOn;lobOn=function(m){const t=m&&m.t;
+  if(t==='chal'){if(m.from&&m.from===LOB.rmOpp&&$('#s-result').classList.contains('on'))return lo.apply(this,arguments);
+    if((G&&G.phase!=='done'&&!NET.ended)||(LOB.m&&!G)||(LOB.st&&LOB.st.tour)){lobAct({t:'no',to:m.from});return}LOB.ask=m.from;LOB.askT=Date.now();sfx('go');try{navigator.vibrate&&navigator.vibrate(180)}catch(e){}chalModal();return}
+  if(t==='unchal'){if(LOB.ask===m.from){LOB.ask=null;chalModal();netToast(esc(pNm(lobP(m.from)))+' ha ritirato la sfida')}return}
+  if(t==='no'){if(LOB.sent&&LOB.sent.to===m.from)LOB.sent=null}
+  if(t==='go'){LOB.sent=null;LOB.ask=null;LOB.tp=false;chalModal()}
+  return lo.apply(this,arguments)}}
+/* centralino: inoltra il ritiro della sfida; se una sfida accettata non può partire, lo dice a tutti e due */
+{const ho=hubOn;hubOn=function(m,pid,c){const t=m&&m.t;
+  if(t==='unchal'){const q=lobP(m.to);if(q)hubSend(q.id,{t:'unchal',from:pid});return}
+  if(t==='acc'){const st=LOB.st,q=lobP(m.from),p=lobP(pid);if(!(q&&q.ch&&p&&p.ch&&!q.busy&&!p.busy&&!st.tour)){if(p)hubSend(pid,{t:'no',from:m.from});if(q)hubSend(q.id,{t:'no',from:pid});return}}
+  return ho.apply(this,arguments)}}
+/* si esce dalla stanza: via sfide e finestre */
+{const lr=lobReset;lobReset=function(){const r=lr.apply(this,arguments);LOB.sent=null;LOB.ask=null;LOB.tp=false;try{chalModal()}catch(e){}return r}}
+
+/* ---------- partita: stati a ritmo costante e movimenti morbidi per chi riceve ---------- */
+{const na=netApply;let Q=[],cnt=0;
+  const apply1=m=>{const old=G&&G.f?G.f.map(f=>[f.x+(f._ox||0),f.y+(f._oy||0)]):null;na(m);
+    if(old&&G&&G.f)G.f.forEach((f,i)=>{const o=old[i];if(!o)return;const dx=o[0]-f.x,dy=o[1]-f.y;if(Math.abs(dx)<150&&Math.abs(dy)<170){f._ox=dx;f._oy=dy}else{f._ox=0;f._oy=0}})};
+  netApply=function(m){if(!G||!G.cfg||!G.cfg.net||NET.ended)return na.apply(this,arguments);Q.push(m);if(Q.length>4)while(Q.length>1)apply1(Q.shift())};
+  const gs=netGuestStep;netGuestStep=function(){cnt++;const every=relayC(NET.conn)?4:2;if(Q.length&&(cnt>=every||Q.length>2)){cnt=0;apply1(Q.shift())}const r=gs.apply(this,arguments);
+    if(G&&G.f)for(const f of G.f){if(f._ox){f._ox*=.72;if(Math.abs(f._ox)<.4)f._ox=0}if(f._oy){f._oy*=.72;if(Math.abs(f._oy)<.4)f._oy=0}}return r};
+  const ns=netStart;netStart=function(){Q=[];cnt=0;return ns.apply(this,arguments)};
+  const df=drawFighter;drawFighter=function(f){if(f&&(f._ox||f._oy)&&NET.role==='guest'){const ox=f._ox||0,oy=f._oy||0;f.x+=ox;f.y+=oy;try{return df.apply(this,arguments)}finally{f.x-=ox;f.y-=oy}}return df.apply(this,arguments)}}
+
+{const css=document.createElement('style');css.textContent=
+ '.lobask.out{border-color:#5bb8ff}.lobask.out .sentT{font-variant-numeric:tabular-nums;opacity:.8;margin:0 6px}'+
+ '.tpan{position:absolute;inset:0;z-index:30;background:rgba(3,8,10,.72);display:flex;align-items:center;justify-content:center}'+
+ '.tpb{background:#0d1519;border:2px solid #ffc83d;border-radius:18px;padding:14px 18px;width:min(720px,92%);text-align:center;box-shadow:0 18px 50px rgba(0,0,0,.6)}.tpb h3{margin:0 0 4px;font-family:var(--display);font-weight:400;font-size:26px;color:#ffc83d}'+
+ '.tpb button:disabled{opacity:.32;filter:grayscale(.8)}.tpb .acts{margin-top:6px}.tpb .on{border-color:#5be37d;color:#5be37d}'+
+ '#chalM{position:absolute;inset:0;z-index:70;background:rgba(3,8,10,.75);display:none;align-items:center;justify-content:center;animation:ntin .25s}'+
+ '#chalM .cmb{background:#0d1519;border:3px solid #ffc83d;border-radius:20px;padding:16px 26px;text-align:center;min-width:420px;box-shadow:0 0 0 6px rgba(255,200,61,.18),0 20px 60px rgba(0,0,0,.7)}'+
+ '#chalM .lf{width:74px;height:74px;margin:0 auto 6px;font-size:30px}#chalM h3{margin:0;font-family:var(--display);font-weight:400;font-size:30px;color:#ffc83d}'+
+ '#chalM .cmbar{height:6px;border-radius:3px;background:#22313a;overflow:hidden;margin:8px 0 4px}#chalM .cmbar i{display:block;height:100%;width:100%;background:#ffc83d}';
+ document.head.appendChild(css)}
+
+/* ---------- l'incontro che arriva mentre sei ancora sui risultati o in tribuna ----------
+   Prima: se il turno successivo partiva mentre eri sulla schermata dei risultati (o guardavi un altro incontro),
+   il vecchio incontro restava in memoria e il nuovo non partiva mai («Mi collego…» per sempre).
+   Ora il vecchio incontro si chiude e il nuovo parte. */
+{const lg=lobGo;lobGo=function(m){try{if(G||LOB.m){const oc=NET.conn,sp=NET.specs||[];nlog('nuovo incontro: chiudo quello di prima');NET.conn=null;NET.specs=[];NET.ended=0;G=null;held[0]={};held[1]={};LOB.m=null;LOB.spec=0;
+      try{specBtn(0)}catch(e){}$('#s-result').classList.remove('on');setTimeout(()=>{try{oc&&oc.close()}catch(e){}sp.forEach(x=>{try{x.close()}catch(e){}})},400)}}catch(e){}return lg.apply(this,arguments)}}
+
+/* rivincita chiesta dai risultati: anche lì «Hai sfidato…» con Annulla */
+$('#s-result').addEventListener('click',e=>{const b=e.target.closest('[data-a="rem"]');if(!b||!LOB.on)return;const o=LOB.rmOpp;setTimeout(()=>{if(o&&!LOB.m){LOB.sent={to:o,t:Date.now()};lobDraw()}},0)},true);
+
 menu();requestAnimationFrame(loop);
 </script>
 </body>
