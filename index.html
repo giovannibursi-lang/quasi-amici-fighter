@@ -1687,7 +1687,7 @@ const lobParse=d=>{try{return typeof d==='string'?JSON.parse(d):d}catch(e){retur
   lobLink=()=>(/github\.io$|^localhost$|^127\./.test(location.hostname)?location.origin+location.pathname:'https://'+NETSITE+'/')+'#r='+LOB.code,CONN={reliable:true,serialization:'raw'};
 function lobReset(){Object.assign(LOB,{q:[],mig:0,hp:null,tok:'',rj:null,hoff:0,hbT:0,prb:0,prT:0,on:0,hub:0,up:0,code:'',me:'',peer:null,hc:null,cs:{},st:null,m:null,spec:0,pc:null,ask:null,note:'',view:'lob',bets:[],odD:0,lastP:-1,local:0,cpuo:0})}
 /* ---------- aprire, entrare, uscire ---------- */
-function lobCreate(){lobReset();LOB.on=1;LOB.hub=1;LOB.me='p1';LOB.tok=rndTok();LOB.code=Math.random().toString(36).slice(2,7);LOB.st={players:[{id:'p1',peer:'qaf-'+LOB.code,ch:null,busy:0,tok:LOB.tok,nm:myName()}],live:[],tour:null,n:1,g:0,hub:'p1'};lobDraw();
+function lobCreate(){lobReset();LOB.on=1;LOB.hub=1;LOB.me='p1';LOB.tok=rndTok();LOB.code=roomCode();LOB.st={players:[{id:'p1',peer:'qaf-'+LOB.code,ch:null,busy:0,tok:LOB.tok,nm:myName()}],live:[],tour:null,n:1,g:0,hub:'p1'};lobDraw();
   LOB.tick=setInterval(hubTick,1500);
   lobPeer('qaf-'+LOB.code).then(p=>{if(!LOB.on)return;LOB.peer=p;p.on('open',()=>{LOB.up=1;lobDraw()});p.on('connection',lobIncoming);p.on('error',e=>{if(LOB.on&&!LOB.up)lobQuit('Non riesco a collegarmi ai server del gioco. Controlla la connessione (Wi-Fi o dati) e riprova. Se stai giocando dentro Claude, apri il gioco dal sito: '+NETSITE)})})
     .catch(()=>lobQuit('L\'online funziona solo dal sito del gioco: '+NETSITE))}
@@ -5768,6 +5768,65 @@ function lobRestore(rj){const st=JSON.parse(JSON.stringify(rj.hs)),code=rj.code,
   LOB.tick=setInterval(hubTick,1500);lobDraw();
   lobPeer(pid).then(p=>{if(!LOB.on||LOB.code!==code)return;LOB.peer=p;p.on('connection',lobIncoming);p.on('open',()=>{LOB.up=1;hubCast();netToast('Stanza <b>'+esc(code.toUpperCase())+'</b> riaperta: chi tocca «Rientra» ritrova il suo posto')})})}
 {const jl=joinLoop;joinLoop=function(code,rj,gs,n){if(rj&&rj.hs&&rj.code===code&&n>=1&&LOB.on&&!LOB.up&&LOB.code===code){lobRestore(rj);return}return jl.apply(this,arguments)}}
+
+/* =====================================================================
+   v45 — INVITO CHE PORTA NELL'APP (solo 2D)
+   Su iPhone un link non apre mai l'app della schermata Home: si apre sempre Safari, dove il gioco è più piccolo.
+   Quindi l'invito porta all'app in un altro modo:
+   1) il messaggio d'invito ha il CODICE della stanza in chiaro e dice cosa fare con l'app;
+   2) aprendo l'app, nel menu compare da solo «Stanza di Giovanni aperta adesso → ENTRA» (niente codice da scrivere);
+   3) in Online c'è «Incolla invito»: si copia il messaggio da WhatsApp e l'app trova il codice da sola;
+   4) chi apre il link nel browser vede il codice da copiare e l'indicazione di aprire l'app (oppure gioca lì).
+   ===================================================================== */
+const ONSITE=/github\.io$|^localhost$|^127\./.test(location.hostname);
+function inviteText(){const me=lobMe(),nm=me?pNm(me):myName(),C=String(LOB.code).toUpperCase();
+  return '🥊 QUASI AMICI FIGHTER\n'+(nm?nm+' ti sfida! ':'')+'Stanza: '+C+'\n\n'+
+    '📱 Hai l\'app sulla schermata Home? Aprila: compare «Stanza di '+(nm||'…')+' aperta adesso», tocca ENTRA. Oppure vai su Online e scrivi il codice '+C+'.\n\n'+
+    '🌐 Non hai l\'app? Tocca il link:\n'+lobLink()}
+function inviteSend(b){const t=inviteText();
+  const copied=()=>{if(b){const o=b.textContent;b.textContent='INVITO COPIATO';setTimeout(()=>{b.textContent=o},2500)}netToast('Invito copiato: incollalo nel gruppo')};
+  try{if(navigator.share){navigator.share({text:t}).catch(e=>{if(!e||e.name!=='AbortError')navigator.clipboard.writeText(t).then(copied).catch(()=>{})});return}}catch(_){}
+  try{navigator.clipboard.writeText(t).then(copied).catch(()=>{})}catch(_){}}
+function codeCopy(b){const C=String(LOB.code||b&&b.dataset.cc||'').toUpperCase();if(!C)return;try{navigator.clipboard.writeText(C).then(()=>{if(b){b.textContent='COPIATO';setTimeout(()=>{b.textContent='copia'},2000)}})}catch(e){}}
+/* «Manda il link» diventa «Manda l'invito» (messaggio con codice, istruzioni e link) */
+$('#s-how').addEventListener('click',e=>{const b=e.target.closest('[data-l="share"],[data-cc]');if(!b||!$('#s-how').contains(b))return;
+  if(b.dataset.l==='share'&&LOB.on&&!LOB.local){e.stopPropagation();sfx('ui');inviteSend(b);return}
+  if(b.dataset.cc!==undefined){e.stopPropagation();sfx('ui');codeCopy(b)}},true);
+{const ld=lobDraw;lobDraw=function(){const r=ld.apply(this,arguments);try{if(LOB.on&&!LOB.local){const el=$('#s-how'),b=el.querySelector('[data-l="share"]');if(b){b.textContent='MANDA L\'INVITO';b.className='go'}
+      const rc=el.querySelector('.rcode');if(rc&&!el.querySelector('[data-cc]'))rc.insertAdjacentHTML('afterend',' <button class="ccp" data-cc="'+esc(LOB.code)+'">copia</button>')}}catch(e){}return r}}
+
+/* nel menu: le stanze aperte in questo momento, da toccare */
+function menuRooms(){const m=$('#s-menu');if(!m||LOB.on)return;const old=m.querySelectorAll('[data-mr]');
+  const rm=roomGet(),R=roomsLive().filter(r=>!(rm&&rm.code===r.code&&Date.now()-rm.t<8*3600e3)),net=m.querySelector('[data-go="net"]');
+  const h=R.slice(0,2).map(r=>'<button class="bub rjb mrb" data-mr="'+esc(r.code)+'"><strong>🟢 Stanza di '+esc(r.nm||'?')+' aperta adesso</strong><span>'+(r.n|0)+((r.n|0)===1?' giocatore':' giocatori')+(r.tour?' · torneo in corso':'')+' · codice '+esc(String(r.code).toUpperCase())+' · tocca per entrare</span></button>').join('');
+  const key=h;if(m._mrk===key&&old.length===Math.min(R.length,2))return;m._mrk=key;old.forEach(x=>x.remove());if(h&&net)net.insertAdjacentHTML('beforebegin',h)}
+if(ONSITE)setTimeout(()=>{try{roomsSub()}catch(e){}},1200);
+setInterval(()=>{if(!LOB.on&&$('#s-menu').classList.contains('on'))menuRooms()},1500);
+{const mn=menu;menu=function(){const r=mn.apply(this,arguments);try{$('#s-menu')._mrk=null;menuRooms()}catch(e){}return r}}
+$('#s-menu').addEventListener('click',e=>{const b=e.target.closest('[data-mr]');if(!b)return;e.stopPropagation();sfx('go');joinAsk(b.dataset.mr,null,1)},true);
+
+/* Online: «Incolla invito» legge il messaggio copiato da WhatsApp e trova il codice */
+function codeFrom(t){t=String(t||'');let m=/[#&]r=([a-z0-9]{4,8})/i.exec(t)||/stanza\s*:?\s*([a-z0-9]{5})\b/i.exec(t)||/codice\s+([a-z0-9]{5})\b/i.exec(t)||/^\s*([a-z0-9]{5})\s*$/i.exec(t);return m?m[1].toLowerCase():''}
+{const om=onlineMenu;onlineMenu=function(){const r=om.apply(this,arguments);try{const c=$('#s-how .omc');if(c&&navigator.clipboard&&navigator.clipboard.readText)c.insertAdjacentHTML('afterend','<button class="alt" data-om2="paste">Incolla invito</button>')}catch(e){}return r}}
+$('#s-how').addEventListener('click',e=>{const b=e.target.closest('[data-om2]');if(!b)return;e.stopPropagation();sfx('ui');
+  navigator.clipboard.readText().then(t=>{const c=codeFrom(t),ce=$('#omCode');if(!c){b.textContent='Nessun invito copiato';setTimeout(()=>{b.textContent='Incolla invito'},2200);return}
+    if(ce)ce.value=c.toUpperCase();const ne=$('#omName'),nm=ne?setName(ne.value):myName();if(!nm){nameNeed(ne);return}sfx('go');lobJoin(c)}).catch(()=>{b.textContent='Copia prima il messaggio';setTimeout(()=>{b.textContent='Incolla invito'},2200)})},true);
+
+/* chi apre il link nel browser: codice da copiare e consiglio di usare l'app; oppure entra lì */
+joinAsk=function(code,rj,fromMenu){const inBrowser=!fsApp()&&!fromMenu;if(myName()&&!inBrowser){lobJoin(code,rj);return}LOB.view='om';LOB.jaRj=rj||null;
+  const R=ROOMS[code],C=String(code).toUpperCase();
+  $('#s-how').innerHTML='<p class="eyebrow">Ti hanno invitato</p><h2 class="big" style="font-size:30px;margin:0 0 4px">'+(R&&R.nm?'STANZA DI '+esc(String(R.nm).toUpperCase()):'STANZA '+esc(C))+'</h2>'+
+    (inBrowser?'<p class="score" style="margin:0 0 6px;font-size:13px">📱 Hai l\'app sulla Home? Chiudi questa pagina e apri l\'app: la stanza compare da sola nel menu (codice <b class="rcode" style="font-size:18px">'+esc(C)+'</b> <button class="ccp" data-cc="'+esc(code)+'">copia</button>). Altrimenti gioca qui:</p>':'')+
+    '<div class="omn"><label for="omName">Il tuo nome</label><input id="omName" maxlength="18" placeholder="Il nome che vedranno gli amici" value="'+esc(myName())+'" autocomplete="off"></div>'+
+    '<div class="acts"><button class="go" data-ja="'+esc(code)+'">ENTRA'+(inBrowser?' QUI':'')+'</button>'+(inBrowser?'<button class="alt" data-l="howapp2">Come si mette l\'app</button>':'')+'<button class="alt" data-om="back">Annulla</button></div>';
+  show('s-how');if(!myName())setTimeout(()=>{const i=$('#omName');i&&i.focus()},300);
+  if(!(R&&R.nm)){try{roomsSub()}catch(e){}let k=0;const t=setInterval(()=>{const R2=ROOMS[code],h=$('#s-how h2');if(++k>20||!h||LOB.on||!$('#s-how [data-ja]')){clearInterval(t);return}if(R2&&R2.nm){h.textContent='STANZA DI '+String(R2.nm).toUpperCase();clearInterval(t)}},500)}};
+$('#s-how').addEventListener('click',e=>{const b=e.target.closest('[data-l="howapp2"]');if(!b)return;e.stopPropagation();sfx('ui');try{appInstall(1)}catch(_){}},true);
+{const css=document.createElement('style');css.textContent='.ccp{font:inherit;font-size:12px;padding:2px 10px;border-radius:999px;border:1.5px solid #ffc83d;background:transparent;color:#ffc83d;vertical-align:middle;margin-left:4px}'+
+  '#s-menu .mrb{border-color:#5be37d;box-shadow:0 0 0 3px rgba(91,227,125,.25)}#s-menu .mrb strong{color:#5be37d}';document.head.appendChild(css)}
+
+/* codici senza lettere che si confondono a voce o a occhio (niente 0 O 1 I L) */
+function roomCode(){const A='abcdefghjkmnpqrstuvwxyz23456789';let c='';for(let i=0;i<5;i++)c+=A[Math.random()*A.length|0];return c}
 
 menu();requestAnimationFrame(loop);
 </script>
